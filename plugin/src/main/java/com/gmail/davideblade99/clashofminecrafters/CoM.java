@@ -55,8 +55,12 @@ public final class CoM extends JavaPlugin {
      */
     public static final DateTimeFormatter DATE_FORMAT = new DateTimeFormatterBuilder().appendLiteral('[').appendPattern("dd-MM-yyyy HH:mm:ss").appendLiteral(']').toFormatter();
 
-    /** List of Minecraft versions on which the plugin has been tested */
-    private final static String[] SUPPORTED_VERSIONS = {"1.18", "1.19", "1.20"};
+    /**
+     * List of Minecraft versions on which the plugin has been tested
+     *
+     * @since 4.0
+     */
+    private final static String[] TESTED_VERSIONS = {"1.18", "1.19", "1.20", "1.21"};
 
     private static CoM instance;
 
@@ -78,13 +82,17 @@ public final class CoM extends JavaPlugin {
         super(loader, description, dataFolder, file);
     }
 
+    //TODO: quando possibile non usare questo metodo statico ma passare l'istanza col costruttore
+    public static CoM getInstance() {
+        return instance;
+    }
+
     @Override
     public void onEnable() {
         try {
             if (!checkVersion()) {
-                MessageUtil.sendError("This version is only compatible with the following versions:" + String.join(", ", SUPPORTED_VERSIONS));
-                disablePlugin();
-                return;
+                MessageUtil.sendError("This version has been tested on the following versions:" + String.join(", ", TESTED_VERSIONS));
+                MessageUtil.sendError("The server is on a different version and the plugin may not work properly");
             }
 
             instance = this;
@@ -363,15 +371,10 @@ public final class CoM extends JavaPlugin {
      */
     private boolean checkVersion() {
         final String serverVersion = Bukkit.getVersion();
-        for (String version : SUPPORTED_VERSIONS)
+        for (String version : TESTED_VERSIONS)
             if (serverVersion.contains(version))
                 return true;
 
         return false;
-    }
-
-    //TODO: quando possibile non usare questo metodo statico ma passare l'istanza col costruttore
-    public static CoM getInstance() {
-        return instance;
     }
 }
