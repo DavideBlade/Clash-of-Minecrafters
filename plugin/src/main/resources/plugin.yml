@@ -11,6 +11,7 @@ softdepend: [AsyncWorldEdit]
 commands:
   com:
     usage: /<command> [help] [page]
+    aliases: [coc]
     description: "Plugin information."
   clan:
     usage: /<command> <join|leave|create> [clan name]
