@@ -34,25 +34,19 @@
             <url>https://hub.spigotmc.org/nexus/content/repositories/snapshots/</url>
         </repository>
 
-        <!-- NMS -->
-        <repository>
-            <id>nms-repo</id>
-            <url>https://repo.codemc.io/repository/nms/</url>
-        </repository>
-
-        <!-- WorldEdit -->
+        <!-- WorldEdit plugin -->
         <repository>
             <id>enginehub-maven</id>
             <url>https://maven.enginehub.org/repo/</url>
         </repository>
 
-        <!-- AsyncWorldEdit -->
+        <!-- AsyncWorldEdit plugin -->
         <repository>
             <id>github-asyncworldedit-api</id>
             <url>https://raw.githubusercontent.com/SBPrime/AsyncWorldEdit/maven-artifact/</url>
         </repository>
 
-        <!-- Citizens2 -->
+        <!-- Citizens2 plugin -->
         <repository>
             <id>citizens-repo</id>
             <url>https://maven.citizensnpcs.co/repo</url>
@@ -61,13 +55,13 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- WorldEdit plugin -->
             <dependency>
                 <groupId>com.sk89q.worldedit</groupId>
                 <artifactId>worldedit-bukkit</artifactId>
                 <version>${worldedit.version}</version>
                 <scope>provided</scope>
             </dependency>
-
             <dependency>
                 <groupId>com.sk89q.worldedit</groupId>
                 <artifactId>worldedit-core</artifactId>
@@ -75,6 +69,7 @@
                 <scope>provided</scope>
             </dependency>
 
+            <!-- AsyncWorldEdit plugin -->
             <dependency>
                 <groupId>org.primesoft.asyncworldedit</groupId>
                 <artifactId>AsyncWorldEdit-API</artifactId>
@@ -82,6 +77,7 @@
                 <scope>provided</scope>
             </dependency>
 
+            <!-- Citizens2 plugin -->
             <dependency>
                 <groupId>net.citizensnpcs</groupId>
                 <artifactId>citizens-main</artifactId>
@@ -89,6 +85,7 @@
                 <scope>provided</scope>
             </dependency>
 
+            <!-- Sentinel plugin -->
             <dependency>
                 <groupId>org.mcmonkey</groupId>
                 <artifactId>sentinel</artifactId>
