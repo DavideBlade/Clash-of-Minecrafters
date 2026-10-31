@@ -232,6 +232,11 @@ public final class UpgradeHandler {
                 if (!user.hasUnlockedElixirExtractor()) { // First paste
                     final Vector corner1 = new Vector(origin.getBlockX(), origin.getBlockY(), origin.getBlockZ());
                     final Vector corner2 = new Vector(origin.getBlockX() + (schematic.getSize().getWidth() - 1), origin.getBlockY() + (schematic.getSize().getHeight() - 1), origin.getBlockZ() - (schematic.getSize().getLength() - 1));
+                    /*
+                     * The extractors share one collection time, which the new extractor resets:
+                     * collect first what the gold extractor (if any) produced so far
+                     */
+                    user.collectExtractors();
                     user.newElixirExtractor(corner1, corner2);
                 }
 
@@ -354,6 +359,11 @@ public final class UpgradeHandler {
                 if (!user.hasUnlockedGoldExtractor()) { // First paste
                     final Vector corner1 = new Vector(origin.getBlockX(), origin.getBlockY(), origin.getBlockZ());
                     final Vector corner2 = new Vector(origin.getBlockX() + (schematic.getSize().getWidth() - 1), origin.getBlockY() + (schematic.getSize().getHeight() - 1), origin.getBlockZ() - (schematic.getSize().getLength() - 1));
+                    /*
+                     * The extractors share one collection time, which the new extractor resets:
+                     * collect first what the elixir extractor (if any) produced so far
+                     */
+                    user.collectExtractors();
                     user.newGoldExtractor(corner1, corner2);
                 }
 

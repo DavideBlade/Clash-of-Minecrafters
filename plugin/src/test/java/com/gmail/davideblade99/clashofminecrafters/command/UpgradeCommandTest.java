@@ -4,7 +4,9 @@ import com.gmail.davideblade99.clashofminecrafters.CoM;
 import com.gmail.davideblade99.clashofminecrafters.TestSupport;
 import com.gmail.davideblade99.clashofminecrafters.player.User;
 import com.gmail.davideblade99.clashofminecrafters.player.currency.Currencies;
+import com.gmail.davideblade99.clashofminecrafters.setting.ElixirExtractorLevel;
 import com.gmail.davideblade99.clashofminecrafters.setting.GoldExtractorLevel;
+import com.gmail.davideblade99.clashofminecrafters.util.geometric.Vector;
 import org.bukkit.Location;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,6 +15,9 @@ import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
+
+import java.lang.reflect.Field;
+import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -193,5 +198,30 @@ final class UpgradeCommandTest {
         homeless.performCommand("upgrade gold_extractor");
 
         assertNull(bob.getGoldExtractor());
+    }
+
+    /**
+     * Checks that buying the gold extractor adds to the balance what the elixir extractor produced until then
+     *
+     * @throws ReflectiveOperationException If the time of the last collection cannot be changed
+     *
+     * @since 4.0
+     */
+    @Test
+    @DisplayName("Buying the first gold extractor keeps what the elixir extractor produced")
+    void firstExtractorKeepsProduction() throws ReflectiveOperationException {
+        user.newElixirExtractor(new Vector(20, 64, -20), new Vector(24, 68, -24));
+        final Field collectionTime = User.class.getDeclaredField("collectionTime");
+        collectionTime.setAccessible(true);
+        final int hours = 3;
+        collectionTime.set(user, LocalDateTime.now().minusHours(hours)); // As if that time had passed
+        final ElixirExtractorLevel elixirExtractor = plugin.getConfig().getExistingElixirExtractor(1);
+        final int elixirBefore = user.getElixir();
+        user.addBalance(goldExtractor(1).price, goldExtractor(1).currency);
+
+        player.performCommand("upgrade gold_extractor");
+
+        assertNotNull(user.getGoldExtractor(), "No gold extractor");
+        assertEquals(elixirBefore + hours * elixirExtractor.production, user.getElixir(), "Elixir produced until then lost");
     }
 }
