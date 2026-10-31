@@ -36,3 +36,52 @@ jobs:
 
       - name: Build and run the tests
         run: ./mvnw -B verify
+
+  versions:
+    name: Find the Spigot API releases
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      api: ${{ steps.list.outputs.api }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Every release of the Spigot API from the oldest supported version (plugin.api-version in pom.xml) to the latest
+      # one, read from Spigot's Maven repository: a new Minecraft release is checked as soon as Spigot publishes its API
+      - name: Read the releases from Spigot's Maven repository
+        id: list
+        run: echo "api=$(python3 .github/scripts/spigot-api-versions.py 1.18)" >> "$GITHUB_OUTPUT"
+
+  api-versions:
+    name: Compile against Spigot API ${{ matrix.api }}
+    needs: versions
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      # Every version is checked even when another one fails
+      fail-fast: false
+      matrix:
+        # A method missing in an old API or removed in a new one is a compile error here
+        api: ${{ fromJSON(needs.versions.outputs.api) }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 25 (Temurin) and the Maven cache
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Compile
+        env:
+          API: ${{ matrix.api }}
+        run: ./mvnw -B -Dspigot-api.version="$API" compile
