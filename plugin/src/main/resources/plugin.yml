@@ -1,7 +1,7 @@
 name: CoM
 version: ${project.version}
 main: com.gmail.davideblade99.clashofminecrafters.CoM
-api-version: ${spigot-api.version}
+api-version: ${plugin.api-version}
 author: DavideBlade
 description: ${project.description}
 load: POSTWORLD

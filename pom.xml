@@ -18,7 +18,10 @@
 
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
-        <spigot-api.version>1.18</spigot-api.version>
+        <!-- Oldest supported Minecraft version, written in plugin.yml as api-version -->
+        <plugin.api-version>1.18</plugin.api-version>
+        <!-- Spigot API version compiled against; a build can choose another (e.g. -Dspigot-api.version=1.21.11) -->
+        <spigot-api.version>${plugin.api-version}</spigot-api.version>
         <spigot-api.maven-version>${spigot-api.version}-R0.1-SNAPSHOT</spigot-api.maven-version>
         <worldedit.version>7.2.5-SNAPSHOT</worldedit.version>
     </properties>
