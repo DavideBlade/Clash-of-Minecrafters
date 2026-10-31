@@ -31,7 +31,7 @@ public final class ClanCommand extends CommandFramework {
 
         final Player player = (Player) sender;
         if (args[0].equalsIgnoreCase("join")) {
-            CommandValidator.isTrue(player.hasPermission(Permissions.CLAN_COMMAND_BASE + ".join"), Messages.getMessage(MessageKey.NO_PERMISSION));
+            CommandValidator.isTrue(player.hasPermission(Permissions.CLAN_COMMAND_BASE + "join"), Messages.getMessage(MessageKey.NO_PERMISSION));
             CommandValidator.minLength(args, 2, Messages.getMessage(MessageKey.CLAN_JOIN_USAGE));
 
 
