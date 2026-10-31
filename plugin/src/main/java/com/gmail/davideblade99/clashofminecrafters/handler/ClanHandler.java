@@ -25,6 +25,13 @@ import java.util.UUID;
 
 public final class ClanHandler {
 
+    /**
+     * Maximum number of characters of a clan name
+     *
+     * @since 4.0
+     */
+    public static final int MAX_NAME_LENGTH = 30;
+
     private final CoM plugin;
     private final File clanFolder;
     private final Map<String, Clan> clans = new HashMap<>(); // <clan name (lowercase), Clan>
@@ -41,7 +48,7 @@ public final class ClanHandler {
             MessageUtil.sendMessage(owner, Messages.getMessage(MessageKey.CANNOT_CONTAINS_DOT));
             return;
         }
-        if (clanName.length() > 30) {
+        if (clanName.length() > MAX_NAME_LENGTH) {
             MessageUtil.sendMessage(owner, Messages.getMessage(MessageKey.MAX_LENGTH));
             return;
         }
