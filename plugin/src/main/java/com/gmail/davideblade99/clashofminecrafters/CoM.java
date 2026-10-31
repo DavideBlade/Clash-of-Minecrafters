@@ -62,7 +62,7 @@ public final class CoM extends JavaPlugin {
      *
      * @since 4.0
      */
-    private final static String[] TESTED_VERSIONS = {"1.18", "1.19", "1.20", "1.21"};
+    private final static String[] TESTED_VERSIONS = {"1.18", "1.19", "1.20", "1.21", "26.1", "26.2", "26.3"};
 
     private static CoM instance;
 
