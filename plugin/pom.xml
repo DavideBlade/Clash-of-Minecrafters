@@ -14,6 +14,21 @@
     <name>CoM Plugin</name>
 
     <dependencies>
+        <!-- Test server: declared before spigot-api so that its newer Bukkit classes come first in the tests -->
+        <dependency>
+            <groupId>org.mockbukkit.mockbukkit</groupId>
+            <artifactId>mockbukkit-v1.21</artifactId>
+            <version>4.116.3</version>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>io.papermc.paper</groupId>
+            <artifactId>paper-api</artifactId>
+            <version>1.21.11-R0.1-SNAPSHOT</version>
+            <scope>test</scope>
+        </dependency>
+
         <dependency>
             <groupId>com.sk89q.worldedit</groupId>
             <artifactId>worldedit-bukkit</artifactId>
@@ -76,6 +91,21 @@
         </resources>
 
         <plugins>
+            <!-- In the tests the server is MockBukkit (Paper API): keep the old Spigot API off the test classpath -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <classpathDependencyExcludes>
+                        <classpathDependencyExclude>org.spigotmc:spigot-api</classpathDependencyExclude>
+                    </classpathDependencyExcludes>
+                    <!-- Read by the test that validates the auto-generated plugin.yml -->
+                    <systemPropertyVariables>
+                        <plugin.api-version>${plugin.api-version}</plugin.api-version>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+
             <!-- Shade plugin required to embed HikariCP within the .jar file -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

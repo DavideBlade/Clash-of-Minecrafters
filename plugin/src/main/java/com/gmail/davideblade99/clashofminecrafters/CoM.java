@@ -48,8 +48,10 @@ import java.util.UUID;
 
 /**
  * Main plugin class
+ *
+ * @since 4.0
  */
-public final class CoM extends JavaPlugin {
+public class CoM extends JavaPlugin {
 
     /**
      * Formatter used by the whole plugin which formats dates to something like "[17-03-2001 19:18:35]" for any given
