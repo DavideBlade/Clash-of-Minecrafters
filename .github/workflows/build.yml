@@ -1,4 +1,5 @@
-# Build and tests on MockBukkit at every push, on every branch, and for pull requests from forks.
+# At every push, on every branch, and for pull requests from forks: build, tests on MockBukkit, check of the
+# Java version of the jar, and compile against every supported Spigot API.
 name: Build
 
 on:
@@ -36,6 +37,11 @@ jobs:
 
       - name: Build and run the tests
         run: ./mvnw -B verify
+
+      # Every class of the jar, the bundled libraries included, must run on the Java of the oldest supported
+      # server: Minecraft 1.18 needs Java 17
+      - name: Check the Java version of the jar
+        run: python3 .github/scripts/check-class-version.py plugin/target/CoM.jar 17
 
   versions:
     name: Find the Spigot API releases
