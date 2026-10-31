@@ -136,7 +136,8 @@ public class CoM extends JavaPlugin {
             playerHandler.loadUUIDMap();
 
             // Check for all dependencies
-            checkDependencies();
+            if (!checkDependencies())
+                return; // The plugin has been disabled because a dependency is missing
 
 
             new Messages(this); // Setup messages files
@@ -367,24 +368,33 @@ public class CoM extends JavaPlugin {
         MessageUtil.sendInfo("World of villages has been loaded.");
     }
 
-    private void checkDependencies() {
+    /**
+     * Checks that WorldEdit is enabled and chooses the plugin that pastes the schematics: AsyncWorldEdit if it is
+     * enabled, otherwise WorldEdit
+     *
+     * @return {@code true} if WorldEdit is enabled, otherwise {@code false}
+     *
+     * @since 4.0
+     */
+    private boolean checkDependencies() {
         final Plugin worldEdit = Bukkit.getPluginManager().getPlugin("WorldEdit");
         if (worldEdit == null || !worldEdit.isEnabled()) {
             MessageUtil.sendError("WorldEdit should handle the schematic(s) but it isn't enabled.");
             MessageUtil.sendError("Clash of minecrafters " + getDescription().getVersion() + " was disabled.");
             disablePlugin();
-            return;
+            return false;
         }
 
         // If installed, use AsyncWorldEdit for schematic
         final Plugin awe = Bukkit.getPluginManager().getPlugin("AsyncWorldEdit");
         if (awe != null && awe.isEnabled()) {
             schematicHandler.setSchematicPaster(new AsyncWEPaster(this, (IAsyncWorldEdit) awe));
-            return;
+            return true;
         }
 
         // Use WorldEdit if there are no other alternative plugins
         schematicHandler.setSchematicPaster(new WEPaster());
+        return true;
     }
 
     private void registerCommands() {

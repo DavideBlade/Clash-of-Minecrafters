@@ -11,6 +11,9 @@ import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -90,12 +93,12 @@ final class PluginEnableTest {
     }
 
     /**
-     * Checks that the plugin stops when WorldEdit is missing
+     * Checks that the plugin stops when WorldEdit is missing, without printing any exception to the standard error
      *
      * @since 4.0
      */
     @Test
-    @DisplayName("The plugin stops if WorldEdit is missing")
+    @DisplayName("The plugin stops if WorldEdit is missing, without errors")
     void disablesWithoutWorldEdit() {
         server = MockBukkit.mock();
         server.addSimpleWorld("world");
@@ -103,9 +106,19 @@ final class PluginEnableTest {
             if (!dependency.equals("WorldEdit"))
                 MockBukkit.createMockPlugin(dependency);
 
-        final CoM plugin = TestSupport.loadPlugin(server);
+        // Unexpected errors in onEnable are printed to the standard error
+        final PrintStream standardError = System.err;
+        final ByteArrayOutputStream errors = new ByteArrayOutputStream();
+        System.setErr(new PrintStream(errors, true, StandardCharsets.UTF_8));
+        final CoM plugin;
+        try {
+            plugin = TestSupport.loadPlugin(server);
+        } finally {
+            System.setErr(standardError);
+        }
 
         assertFalse(plugin.isEnabled(), "The plugin started without WorldEdit");
+        assertFalse(errors.toString(StandardCharsets.UTF_8).contains("Exception"), "Unexpected error: " + errors);
     }
 
     /**
