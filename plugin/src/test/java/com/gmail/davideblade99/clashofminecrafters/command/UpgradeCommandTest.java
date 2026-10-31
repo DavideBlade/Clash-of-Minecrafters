@@ -1,0 +1,197 @@
+package com.gmail.davideblade99.clashofminecrafters.command;
+
+import com.gmail.davideblade99.clashofminecrafters.CoM;
+import com.gmail.davideblade99.clashofminecrafters.TestSupport;
+import com.gmail.davideblade99.clashofminecrafters.player.User;
+import com.gmail.davideblade99.clashofminecrafters.player.currency.Currencies;
+import com.gmail.davideblade99.clashofminecrafters.setting.GoldExtractorLevel;
+import org.bukkit.Location;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.mockbukkit.mockbukkit.MockBukkit;
+import org.mockbukkit.mockbukkit.ServerMock;
+import org.mockbukkit.mockbukkit.entity.PlayerMock;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Tests buying and upgrading buildings with /upgrade, on a MockBukkit server where schematics are pasted without
+ * placing blocks.
+ *
+ * @since 4.0
+ */
+final class UpgradeCommandTest {
+
+    /**
+     * Server of the test
+     *
+     * @since 4.0
+     */
+    private ServerMock server;
+
+    /**
+     * Plugin running on {@link #server}
+     *
+     * @since 4.0
+     */
+    private CoM plugin;
+
+    /**
+     * Player of the test, an operator
+     *
+     * @since 4.0
+     */
+    private PlayerMock player;
+
+    /**
+     * {@link User} of {@link #player}
+     *
+     * @since 4.0
+     */
+    private User user;
+
+    /**
+     * Location inside the village of {@link #user}
+     *
+     * @since 4.0
+     */
+    private Location insideVillage;
+
+    /**
+     * Starts a server with the plugin, whose schematics are pasted without WorldEdit, and an operator who has a village
+     * and stands inside it
+     *
+     * @since 4.0
+     */
+    @BeforeEach
+    void setUp() {
+        server = MockBukkit.mock();
+        TestSupport.prepareServer(server);
+        plugin = TestSupport.loadPlugin(server);
+        TestSupport.pasteWithoutWorldEdit(plugin);
+        player = TestSupport.addPlayer(server, "Alice");
+        player.setOp(true);
+        user = plugin.getUser(player);
+        insideVillage = TestSupport.giveVillage(server, user);
+        TestSupport.teleport(player, insideVillage);
+    }
+
+    /**
+     * Stops the server, so that the next test starts from scratch
+     *
+     * @since 4.0
+     */
+    @AfterEach
+    void tearDown() {
+        MockBukkit.unmock();
+    }
+
+    /**
+     * Gets the settings of a level of the gold extractor
+     *
+     * @param level Level of the gold extractor
+     *
+     * @return The settings of that level in {@code config.yml}
+     *
+     * @since 4.0
+     */
+    private GoldExtractorLevel goldExtractor(final int level) {
+        return plugin.getConfig().getExistingGoldExtractor(level);
+    }
+
+    /**
+     * Checks that {@code /upgrade gold_extractor} places a gold extractor of level 1 and takes its price
+     *
+     * @since 4.0
+     */
+    @Test
+    @DisplayName("Buying a gold extractor places it and takes its price")
+    void buyGoldExtractor() {
+        final GoldExtractorLevel first = goldExtractor(1);
+        user.addBalance(first.price, first.currency);
+        final int before = user.getBalance(first.currency);
+
+        player.performCommand("upgrade gold_extractor");
+
+        assertNotNull(user.getGoldExtractor(), "No gold extractor");
+        assertEquals(1, user.getGoldExtractor().getLevel());
+        assertEquals(before - first.price, user.getBalance(first.currency), "Price not taken");
+    }
+
+    /**
+     * Checks that {@code /upgrade gold_extractor} on an existing gold extractor raises it by one level and takes the
+     * price of the new level
+     *
+     * @since 4.0
+     */
+    @Test
+    @DisplayName("Upgrading the gold extractor raises its level and takes the price of the new level")
+    void upgradeGoldExtractor() {
+        final GoldExtractorLevel first = goldExtractor(1), second = goldExtractor(2);
+        user.addBalance(first.price, first.currency);
+        player.performCommand("upgrade gold_extractor");
+        user.addBalance(second.price, second.currency);
+        final int before = user.getBalance(second.currency);
+
+        player.performCommand("upgrade gold_extractor");
+
+        assertEquals(2, user.getGoldExtractor().getLevel());
+        assertEquals(before - second.price, user.getBalance(second.currency), "Price not taken");
+    }
+
+    /**
+     * Checks that {@code /upgrade gold_extractor} buys nothing when the player cannot pay
+     *
+     * @since 4.0
+     */
+    @Test
+    @DisplayName("Without enough money nothing is bought")
+    void notEnoughMoney() {
+        final GoldExtractorLevel first = goldExtractor(1);
+        user.removeBalance(Integer.MAX_VALUE, first.currency);
+
+        player.performCommand("upgrade gold_extractor");
+
+        assertNull(user.getGoldExtractor(), "Gold extractor bought without money");
+    }
+
+    /**
+     * Checks that {@code /upgrade gold_extractor} places nothing, and takes no price, when the player stands outside
+     * the village
+     *
+     * @since 4.0
+     */
+    @Test
+    @DisplayName("A new building can only be placed inside the player's village")
+    void outsideVillage() {
+        final GoldExtractorLevel first = goldExtractor(1);
+        user.addBalance(first.price, first.currency);
+        final int balance = user.getBalance(first.currency);
+        TestSupport.teleport(player, insideVillage.clone().add(200, 0, 200));
+
+        player.performCommand("upgrade gold_extractor");
+
+        assertNull(user.getGoldExtractor(), "Gold extractor placed outside the village");
+        assertEquals(balance, user.getBalance(first.currency), "Price taken anyway");
+    }
+
+    /**
+     * Checks that {@code /upgrade gold_extractor} buys nothing for a player who has no village
+     *
+     * @since 4.0
+     */
+    @Test
+    @DisplayName("Without a village nothing can be bought")
+    void withoutVillage() {
+        final PlayerMock homeless = TestSupport.addPlayer(server, "Bob");
+        homeless.setOp(true);
+        final User bob = plugin.getUser(homeless);
+        bob.addBalance(goldExtractor(1).price, goldExtractor(1).currency);
+
+        homeless.performCommand("upgrade gold_extractor");
+
+        assertNull(bob.getGoldExtractor());
+    }
+}

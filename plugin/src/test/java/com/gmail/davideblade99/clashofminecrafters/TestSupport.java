@@ -1,5 +1,16 @@
 package com.gmail.davideblade99.clashofminecrafters;
 
+import com.gmail.davideblade99.clashofminecrafters.exception.PastingException;
+import com.gmail.davideblade99.clashofminecrafters.handler.VillageHandler;
+import com.gmail.davideblade99.clashofminecrafters.player.User;
+import com.gmail.davideblade99.clashofminecrafters.player.Village;
+import com.gmail.davideblade99.clashofminecrafters.schematic.Schematic;
+import com.gmail.davideblade99.clashofminecrafters.schematic.SchematicPaster;
+import com.gmail.davideblade99.clashofminecrafters.util.geometric.Size2D;
+import com.gmail.davideblade99.clashofminecrafters.util.geometric.Size3D;
+import com.gmail.davideblade99.clashofminecrafters.util.geometric.Vector;
+import com.gmail.davideblade99.clashofminecrafters.util.thread.NullableCallback;
+import org.bukkit.Location;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.InvalidDescriptionException;
 import org.bukkit.plugin.PluginDescriptionFile;
@@ -14,6 +25,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.UncheckedIOException;
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -26,6 +38,20 @@ import java.util.function.Consumer;
  * @since 4.0
  */
 public final class TestSupport {
+
+    /**
+     * Width, height and length of the schematics used during the tests
+     *
+     * @since 4.0
+     */
+    private static final int SCHEMATIC_SIZE = 5;
+
+    /**
+     * Width and length of the village used for the tests
+     *
+     * @since 4.0
+     */
+    private static final int VILLAGE_SIZE = 50;
 
     /**
      * Enforce non-instantiability with a private constructor
@@ -146,5 +172,83 @@ public final class TestSupport {
         final PlayerMock player = server.addPlayer(name);
         player.openInventory(player.getInventory());
         return player;
+    }
+
+    /**
+     * Teleports a player and opens again the player's own inventory as top inventory, which MockBukkit closes on
+     * teleport. A real server always has one (the crafting grid when nothing is open), MockBukkit has none, and {@link CoM} reads
+     * it when it stops: one is opened to avoid a {@link NullPointerException}.
+     *
+     * @param player   Player to teleport
+     * @param location Destination of the player
+     *
+     * @since 4.0
+     */
+    public static void teleport(final PlayerMock player, final Location location) {
+        player.teleport(location);
+        player.openInventory(player.getInventory());
+    }
+
+    /**
+     * Replaces the schematic paster with one that places no blocks and reports success at once, since WorldEdit does
+     * not run on MockBukkit. Every schematic is a cube of {@value #SCHEMATIC_SIZE} blocks.
+     *
+     * @param plugin Plugin whose paster is replaced
+     *
+     * @since 4.0
+     */
+    public static void pasteWithoutWorldEdit(final CoM plugin) {
+        plugin.getSchematicHandler().setSchematicPaster(new SchematicPaster() {
+            @Override
+            public void paste(final Schematic schematic, final Location location, final NullableCallback<PastingException> completionHandler) {
+                schematic.paste(location, completionHandler);
+            }
+
+            @Override
+            public Schematic getSchematic(final File schematic) {
+                return new Schematic() {
+                    private Location origin;
+
+                    @Override
+                    public void paste(final Location location, final NullableCallback<PastingException> completionHandler) {
+                        origin = location;
+                        completionHandler.call(null);
+                    }
+
+                    @Override
+                    public Size3D getSize() {
+                        return new Size3D(SCHEMATIC_SIZE, SCHEMATIC_SIZE, SCHEMATIC_SIZE);
+                    }
+
+                    @Override
+                    public Location getOrigin() {
+                        return origin;
+                    }
+                };
+            }
+        });
+    }
+
+    /**
+     * Gives the user a village without expansions, of {@value #VILLAGE_SIZE} x {@value #VILLAGE_SIZE} blocks, whose
+     * north-west corner is at x = 0, z = 0 of the world of villages.
+     *
+     * @param server Server with the world of villages
+     * @param user   User who gets the village
+     *
+     * @return A location inside the village, at y = 65
+     *
+     * @since 4.0
+     */
+    public static Location giveVillage(final ServerMock server, final User user) {
+        final Location spawn = new Location(server.getWorld(VillageHandler.VILLAGE_WORLD_NAME), 10, 65, -10);
+        try {
+            final Field village = User.class.getDeclaredField("village");
+            village.setAccessible(true);
+            village.set(user, new Village(user.getBase().getUniqueId(), spawn, new Vector(0, 64, 0), new Size2D(VILLAGE_SIZE), new Size2D(0)));
+        } catch (final ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        return spawn.clone();
     }
 }
