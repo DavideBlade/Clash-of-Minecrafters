@@ -27,6 +27,8 @@ import com.gmail.davideblade99.clashofminecrafters.util.bukkit.MessageUtil;
 import com.gmail.davideblade99.clashofminecrafters.world.PlainsEmptyWorldGenerator;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryView;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.plugin.Plugin;
@@ -165,7 +167,7 @@ public final class CoM extends JavaPlugin {
 
         // Close all plugin menus
         for (Player player : Bukkit.getOnlinePlayers())
-            if (player.getOpenInventory().getTopInventory().getHolder() instanceof MenuInventoryHolder)
+            if (getTopInventory(player).getHolder() instanceof MenuInventoryHolder)
                 player.closeInventory();
 
         Bukkit.getScheduler().cancelTasks(this);
@@ -288,6 +290,27 @@ public final class CoM extends JavaPlugin {
 
             // Disable the plugin
             setEnabled(false);
+        }
+    }
+
+    /**
+     * Returns the top {@link Inventory} of the {@link InventoryView} a player has open, as
+     * {@link InventoryView#getTopInventory()} does
+     *
+     * @param player Player whose open view is read
+     *
+     * @return The inventory open at the top of the view
+     *
+     * @since 4.0
+     */
+    @Nonnull
+    private static Inventory getTopInventory(@Nonnull final Player player) {
+        // getTopInventory() exists on every version, but InventoryView is an abstract class up to Minecraft 1.20 and an
+        // interface from 1.21: a direct call compiled against one does not link on the other, a reflective call does
+        try {
+            return (Inventory) InventoryView.class.getMethod("getTopInventory").invoke(player.getOpenInventory());
+        } catch (final ReflectiveOperationException e) {
+            throw new IllegalStateException("Unable to get the inventory open by " + player.getName(), e);
         }
     }
 
