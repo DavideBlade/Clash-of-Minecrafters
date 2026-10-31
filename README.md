@@ -7,3 +7,4 @@
 - `Feature/` - contain feature additions/removals
 - `BugFix/` - contain bug fixes
 - `Modernization/` - contain generalized code refactoring
+- `Test/` - contain tests and their automation (GitHub Actions)
