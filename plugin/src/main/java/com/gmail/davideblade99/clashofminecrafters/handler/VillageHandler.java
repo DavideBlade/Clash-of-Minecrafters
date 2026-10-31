@@ -26,10 +26,24 @@ import org.bukkit.World;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.io.File;
+import java.util.List;
 
 public final class VillageHandler {
 
     public final static String VILLAGE_WORLD_NAME = "Villages";
+
+    /**
+     * Boolean {@link org.bukkit.GameRule}s of the world of villages, with their values
+     *
+     * @since 4.0
+     */
+    public static final List<GameRuleSetting> GAME_RULES = List.of(
+            new GameRuleSetting(true, "ADVANCE_TIME", "DO_DAYLIGHT_CYCLE"),
+            new GameRuleSetting(false, "SPAWN_MOBS", "DO_MOB_SPAWNING"), // Blocks natural spawn
+            new GameRuleSetting(false, "KEEP_INVENTORY"),
+            new GameRuleSetting(false, "MOB_GRIEFING"),
+            new GameRuleSetting(false, "SHOW_DEATH_MESSAGES"),
+            new GameRuleSetting(false, "MOB_DROPS", "DO_MOB_LOOT")); // Stops mob drops
     private final static short DISTANCE_BETWEEN_ISLANDS = 256; // For both x and z
 
     // World borders
@@ -153,5 +167,30 @@ public final class VillageHandler {
             return false;
 
         return VILLAGE_WORLD_NAME.equals(world.getName());
+    }
+
+    /**
+     * Boolean {@link org.bukkit.GameRule} set in the world of villages
+     *
+     * @param value Value of the rule
+     * @param names Names of the field of {@link org.bukkit.GameRule} that holds the rule (e.g. {@code "KEEP_INVENTORY"}
+     *              for {@link org.bukkit.GameRule#KEEP_INVENTORY}), tried in order: the first one that exists on the
+     *              server is used
+     *
+     * @since 4.0
+     */
+    public record GameRuleSetting(boolean value, @Nonnull List<String> names) {
+
+        /**
+         * Creates a rule from its value and the names of its field
+         *
+         * @param value Value of the rule
+         * @param names Names of the field of {@link org.bukkit.GameRule} that holds the rule, tried in order
+         *
+         * @since 4.0
+         */
+        public GameRuleSetting(final boolean value, @Nonnull final String... names) {
+            this(value, List.of(names));
+        }
     }
 }

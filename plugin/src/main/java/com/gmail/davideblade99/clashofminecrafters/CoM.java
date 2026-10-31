@@ -314,6 +314,36 @@ public final class CoM extends JavaPlugin {
         }
     }
 
+    /**
+     * Sets a boolean {@link GameRule} in a {@link World}. If none of the specified names exists on the server, the rule
+     * is not set and an error is logged.
+     *
+     * @param world World in which to set the rule
+     * @param value Value of the rule
+     * @param names Names of the field of {@link GameRule} that holds the rule (e.g. {@code "KEEP_INVENTORY"} for
+     *              {@link GameRule#KEEP_INVENTORY}), tried in order: the first one that exists on the server is used
+     *
+     * @since 4.0
+     */
+    @SuppressWarnings("unchecked")
+    private static void setGameRule(@Nonnull final World world, final boolean value, @Nonnull final String... names) {
+        // In Minecraft 1.21.11 GameRule became an interface and some rules were renamed: the constant is read by name,
+        // so that the plugin compiled against the 1.18 API finds it on every version
+        for (String name : names) {
+            final GameRule<Boolean> rule;
+            try {
+                rule = (GameRule<Boolean>) GameRule.class.getField(name).get(null);
+            } catch (final ReflectiveOperationException ignored) {
+                continue; // Not on this version: try the next name
+            }
+
+            world.setGameRule(rule, value);
+            return;
+        }
+
+        MessageUtil.sendError("The game rule " + String.join("/", names) + " does not exist on this version: it was not set in the world of villages.");
+    }
+
     private void setupVillageWorld() {
         final World world = getServer().createWorld(new WorldCreator(VillageHandler.VILLAGE_WORLD_NAME).generator(new PlainsEmptyWorldGenerator())); // Load or create world
 
@@ -328,12 +358,8 @@ public final class CoM extends JavaPlugin {
         world.setMonsterSpawnLimit(0);
         world.setWaterAnimalSpawnLimit(0);
 
-        world.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, true);
-        world.setGameRule(GameRule.DO_MOB_SPAWNING, false); // Blocks natural spawn
-        world.setGameRule(GameRule.KEEP_INVENTORY, false);
-        world.setGameRule(GameRule.MOB_GRIEFING, false);
-        world.setGameRule(GameRule.SHOW_DEATH_MESSAGES, false);
-        world.setGameRule(GameRule.DO_MOB_LOOT, false); // Stops mob drops
+        for (VillageHandler.GameRuleSetting rule : VillageHandler.GAME_RULES)
+            setGameRule(world, rule.value(), rule.names().toArray(new String[0]));
 
 
         MessageUtil.sendInfo("World of villages has been loaded.");
