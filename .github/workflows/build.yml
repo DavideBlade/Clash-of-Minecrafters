@@ -70,7 +70,7 @@ jobs:
         run: echo "paper=$(python3 .github/scripts/paper-api-versions.py 1.18)" >> "$GITHUB_OUTPUT"
 
   api-versions:
-    name: Compile against Spigot API ${{ matrix.api }}
+    name: Compile against Spigot API ${{ matrix.api.minecraft }}
     needs: versions
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
@@ -96,8 +96,8 @@ jobs:
 
       - name: Compile
         env:
-          API: ${{ matrix.api }}
-        run: ./mvnw -B -Dspigot-api.version="$API" compile
+          SPIGOT_API: ${{ matrix.api.artifact }}
+        run: ./mvnw -B -Dspigot-api.maven-version="$SPIGOT_API" compile
 
   paper-api-versions:
     name: Compile against Paper API ${{ matrix.paper.minecraft }}
