@@ -3,13 +3,19 @@ package com.gmail.davideblade99.clashofminecrafters.listener.village;
 import com.gmail.davideblade99.clashofminecrafters.CoM;
 import com.gmail.davideblade99.clashofminecrafters.TestSupport;
 import com.gmail.davideblade99.clashofminecrafters.handler.VillageHandler;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.ThrownPotion;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.AfterEach;
@@ -20,7 +26,9 @@ import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -192,5 +200,71 @@ final class AntiGriefTest {
         final BlockPistonExtendEvent empty = new BlockPistonExtendEvent(piston, List.of(), BlockFace.NORTH);
         server.getPluginManager().callEvent(empty);
         assertFalse(empty.isCancelled(), "A piston moving nothing was stopped");
+    }
+
+    /**
+     * Makes a player hit another player
+     *
+     * @param damager Player who hits
+     * @param damaged Player who is hit
+     *
+     * @return {@code true} if the hit was cancelled, {@code false} if it was allowed
+     *
+     * @since 4.0
+     */
+    private boolean hitCancelled(final PlayerMock damager, final PlayerMock damaged) {
+        final EntityDamageByEntityEvent event = new EntityDamageByEntityEvent(damager, damaged, EntityDamageEvent.DamageCause.ENTITY_ATTACK, 2);
+        server.getPluginManager().callEvent(event);
+        return event.isCancelled();
+    }
+
+    /**
+     * Makes a player throw a splash potion that hits another player
+     *
+     * @param thrower Player who throws the potion
+     * @param target Player the potion hits
+     *
+     * @return Intensity of the potion's effect on {@code target}: 1 if unchanged, 0 if the potion was stopped
+     *
+     * @since 4.0
+     */
+    private double potionIntensity(final PlayerMock thrower, final PlayerMock target) {
+        final ThrownPotion potion = thrower.getWorld().spawn(thrower.getLocation(), ThrownPotion.class);
+        potion.setShooter(thrower);
+        final Map<LivingEntity, Double> affected = new HashMap<>();
+        affected.put(target, 1.0);
+        final PotionSplashEvent event = new PotionSplashEvent(potion, target, null, null, affected);
+        server.getPluginManager().callEvent(event);
+        return event.getIntensity(target);
+    }
+
+    /**
+     * Checks that in the world of villages a player can hurt another player neither by hitting nor with a potion
+     *
+     * @since 4.0
+     */
+    @Test
+    @DisplayName("In the world of villages players cannot hurt each other, also with potions")
+    void noPvpInVillages() {
+        final PlayerMock bob = TestSupport.addPlayer(server, "Bob");
+        TestSupport.teleport(player, new Location(villages, 0, 65, 0));
+        TestSupport.teleport(bob, new Location(villages, 2, 65, 0));
+
+        assertTrue(hitCancelled(player, bob), "Hit not cancelled");
+        assertEquals(0, potionIntensity(player, bob), "Potion not stopped");
+    }
+
+    /**
+     * Checks that in a world other than the world of villages hits and potions between players are left unchanged
+     *
+     * @since 4.0
+     */
+    @Test
+    @DisplayName("PvP in other worlds is not changed, also with potions")
+    void pvpInOtherWorlds() {
+        final PlayerMock bob = TestSupport.addPlayer(server, "Bob"); // Both in the main world
+
+        assertFalse(hitCancelled(player, bob), "Hit cancelled");
+        assertEquals(1, potionIntensity(player, bob), "Potion stopped");
     }
 }

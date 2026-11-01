@@ -475,7 +475,7 @@ public final class AntiGrief extends VillageListener {
     }
 
     /**
-     * Prevents players from damaging each other
+     * Prevents players from damaging each other in the world of villages
      *
      * @param event Damage event
      *
@@ -484,6 +484,9 @@ public final class AntiGrief extends VillageListener {
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onPlayerDamageByPlayer(final EntityDamageByEntityEvent event) {
         final Entity damaged = event.getEntity();
+        if (!VillageHandler.isVillageWorld(damaged.getWorld()))
+            return;
+
         Entity damager = event.getDamager();
 
         // Define shooter
@@ -500,7 +503,7 @@ public final class AntiGrief extends VillageListener {
     }
 
     /**
-     * Prevents players from damaging each other via potions
+     * Prevents players from damaging each other via potions in the world of villages
      *
      * @param event Potion splash event
      *
@@ -508,6 +511,9 @@ public final class AntiGrief extends VillageListener {
      */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onPlayerDamageByPlayer(final PotionSplashEvent event) {
+        if (!VillageHandler.isVillageWorld(event.getPotion().getWorld()))
+            return;
+
         final Collection<LivingEntity> damaged = event.getAffectedEntities();
         final ProjectileSource thrower = event.getPotion().getShooter();
 
