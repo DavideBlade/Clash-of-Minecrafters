@@ -78,16 +78,27 @@ public final class QueryBuilderAlterTable extends QueryBuilderBase {
     }
 
     /**
+     * Checks whether the query changes the table
+     *
+     * @return {@code true} if at least one column is to be added, dropped or modified, {@code false} otherwise
+     *
+     * @since 4.1
+     */
+    public boolean hasChanges() {
+        return !this.columnsToAdd.isEmpty() || !this.columnsToDrop.isEmpty() || !this.columnsToModify.isEmpty();
+    }
+
+    /**
      * Builds the query
      *
      * @return String representation of the query
      *
-     * @throws IllegalStateException If no column is to be added, dropped or modified (see {@link #hasChanges()})
+     * @throws IllegalStateException If the table is not altered as defined by {@link #hasChanges()}
      */
     @Nonnull
     @Override
     public String toQuery() {
-        if (this.columnsToAdd.isEmpty() && this.columnsToDrop.isEmpty() && this.columnsToModify.isEmpty())
+        if (!hasChanges())
             throw new IllegalStateException("No column to change in the table");
 
         String sql = "ALTER TABLE " + getEscaped(super.table) + " ";

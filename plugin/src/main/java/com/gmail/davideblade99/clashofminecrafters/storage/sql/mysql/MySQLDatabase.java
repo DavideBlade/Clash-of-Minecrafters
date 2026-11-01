@@ -503,7 +503,8 @@ public final class MySQLDatabase extends AbstractSQLDatabase {
             if (isColumnMissing(databaseName, TABLE_NAME, md, Columns.ISLAND_EXPANSIONS))
                 queryBuilderAlterTable.addColumn(Columns.ISLAND_EXPANSIONS, "varchar(12) DEFAULT NULL");
 
-            queryBuilderAlterTable.execute(getConnectionPool());
+            if (queryBuilderAlterTable.hasChanges())
+                queryBuilderAlterTable.execute(getConnectionPool());
         } catch (final SQLException ex) {
             MessageUtil.sendError("The database could not be initialized. Error: " + ex.getMessage() + ".");
             new ErrorLog(plugin, ex, "attempt to create the table '" + TABLE_NAME + "'").writeLog();
