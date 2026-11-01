@@ -28,6 +28,7 @@ import org.bukkit.entity.Player;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -453,11 +454,11 @@ public final class MySQLDatabase extends AbstractSQLDatabase {
                 .primaryKey(Columns.UUID)
                 .setCharset("utf8");
 
-        try {
+        try (Connection connection = getConnection()) {
             queryBuilderCreateTable.execute(getConnectionPool());
 
             // Check columns if the table already exists
-            final DatabaseMetaData md = getConnection().getMetaData();
+            final DatabaseMetaData md = connection.getMetaData();
             final QueryBuilderAlterTable queryBuilderAlterTable = QueryBuilder.alterTable(TABLE_NAME);
 
             if (isColumnMissing(databaseName, TABLE_NAME, md, Columns.GEMS))
