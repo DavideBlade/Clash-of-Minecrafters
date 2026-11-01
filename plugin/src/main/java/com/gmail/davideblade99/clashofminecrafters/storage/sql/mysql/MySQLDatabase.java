@@ -299,11 +299,38 @@ public final class MySQLDatabase extends AbstractSQLDatabase {
      */
     @Override
     public void storeUser(@Nonnull final UUID playerUUID, @Nonnull final User user) {
+        final String clan = user.getClanName();
+
+        storeUserQuery(playerUUID, user).executeUpdate(getConnectionPool(), new QueryResult() {
+            @Override
+            public <R> void completed(@Nonnull final R ignored) {
+            }
+
+            @Override
+            public void failed(@Nonnull final SQLException exception) {
+                //TODO: usare i toString() è brutto! se si riesce modificarlo
+                notifyAndLogError(playerUUID, playerUUID, exception, Operation.STORE, "attempt to set player data to " + user);
+            }
+        }, clan);
+    }
+
+    /**
+     * Builds the INSERT query that stores a player, with an ON DUPLICATE KEY UPDATE clause that updates all the columns if
+     * the player already has a row in the table.
+     *
+     * @param playerUUID UUID of the player
+     * @param user       Data of the player to save
+     *
+     * @return The parameterized query
+     *
+     * @since 4.1
+     */
+    @Nonnull
+    static QueryBuilderInsert storeUserQuery(@Nonnull final UUID playerUUID, @Nonnull final User user) {
         final int gold = user.getGold();
         final int elixir = user.getElixir();
         final int gems = user.getGems();
         final int trophies = user.getTrophies();
-        final String clan = user.getClanName();
         final ElixirExtractor elixirExtractor = user.getElixirExtractor();
         final int elixirExtractorLevel = elixirExtractor == null ? 0 : elixirExtractor.getLevel();
         final String elixirExtractorCorner1 = elixirExtractor == null ? null : elixirExtractor.getBuildingArea().getMinCorner().toString();
@@ -325,14 +352,14 @@ public final class MySQLDatabase extends AbstractSQLDatabase {
         final String islandExpansions = island == null ? null : island.expansions.toString();
         final String collectionTime = user.getCollectionTime() == null ? null : CoM.DATE_FORMAT.format(user.getCollectionTime());
 
-        final QueryBuilderInsert queryBuilder = QueryBuilder
+        return QueryBuilder
                 .insert(TABLE_NAME)
                 .value(Columns.UUID, playerUUID.toString())
                 .value(Columns.GOLD, gold)
                 .value(Columns.ELIXIR, elixir)
                 .value(Columns.GEMS, gems)
                 .value(Columns.TROPHIES, trophies)
-                .safeValue(Columns.CLAN)
+                .safeValue(Columns.CLAN) // Parametric value, as it is not validated/safe input (players choose it)
                 .value(Columns.ELIXIR_EXTRACTOR_LEVEL, elixirExtractorLevel)
                 .value(Columns.ELIXIR_EXTRACTOR_MIN_CORNER, elixirExtractorCorner1)
                 .value(Columns.ELIXIR_EXTRACTOR_MAX_CORNER, elixirExtractorCorner2)
@@ -349,33 +376,7 @@ public final class MySQLDatabase extends AbstractSQLDatabase {
                 .value(Columns.ISLAND_SIZE, islandSize)
                 .value(Columns.ISLAND_EXPANSIONS, islandExpansions)
                 .value(Columns.COLLECTION_TIME, collectionTime)
-                .onDuplicateKeyUpdate(Columns.GOLD, gold)
-                .onDuplicateKeyUpdate(Columns.ELIXIR, elixir)
-                .onDuplicateKeyUpdate(Columns.GEMS, gems)
-                .onDuplicateKeyUpdate(Columns.TROPHIES, trophies)
-                .onDuplicateKeyUpdateSafe(Columns.CLAN)
-                .onDuplicateKeyUpdate(Columns.ELIXIR_EXTRACTOR_LEVEL, elixirExtractorLevel)
-                .onDuplicateKeyUpdate(Columns.GOLD_EXTRACTOR_LEVEL, goldExtractorLevel)
-                .onDuplicateKeyUpdate(Columns.ARCHER_TOWER_LEVEL, archerLevel)
-                .onDuplicateKeyUpdate(Columns.TOWN_HALL_LEVEL, townHallLevel)
-                .onDuplicateKeyUpdate(Columns.ISLAND_SPAWN, islandSpawn)
-                .onDuplicateKeyUpdate(Columns.ISLAND_ORIGIN, islandOrigin)
-                .onDuplicateKeyUpdate(Columns.ISLAND_SIZE, islandSize)
-                .onDuplicateKeyUpdate(Columns.ISLAND_EXPANSIONS, islandExpansions)
-                .onDuplicateKeyUpdate(Columns.TOWER_ARCHER_LOCATION, archerPos)
-                .onDuplicateKeyUpdate(Columns.COLLECTION_TIME, collectionTime);
-
-        queryBuilder.executeUpdate(getConnectionPool(), new QueryResult() {
-            @Override
-            public <R> void completed(@Nonnull final R ignored) {
-            }
-
-            @Override
-            public void failed(@Nonnull final SQLException ex) {
-                //TODO: usare i toString() è brutto! se si riesce modificarlo
-                notifyAndLogError(playerUUID, playerUUID, ex, Operation.STORE, "attempt to set player data to " + user);
-            }
-        }, clan, clan);
+                .onDuplicateKeyUpdateAll();
     }
 
     /**

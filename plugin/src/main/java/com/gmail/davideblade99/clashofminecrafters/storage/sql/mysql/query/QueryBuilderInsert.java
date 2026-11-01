@@ -138,6 +138,25 @@ public final class QueryBuilderInsert extends QueryBuilderBase {
     }
 
     /**
+     * Adds every column currently in the INTO clause to the ON DUPLICATE KEY UPDATE clause, as
+     * {@code column = VALUES(column)}: the column is updated with the value specified for it in the VALUES clause - no value
+     * is written again in the query, so a parametric value (question mark character) stays parametric.
+     * <p>
+     * MySQL deprecates the use of {@code VALUES(column)}, but its replacement (a row alias) does not exist before MySQL
+     * 8.0.19 and does not exist on MariaDB yet.
+     *
+     * @return This builder
+     *
+     * @since 4.1
+     */
+    @Nonnull
+    public QueryBuilderInsert onDuplicateKeyUpdateAll() {
+        for (String column : this.columns)
+            this.onDuplicateKeyUpdate.put(column, "VALUES(" + column + ")");
+        return this;
+    }
+
+    /**
      * Builds the query
      *
      * @return String representation of the query
