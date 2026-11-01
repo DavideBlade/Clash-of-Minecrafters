@@ -318,7 +318,7 @@ public final class UpgradeHandler {
 
         // Max level reached
         if ((nextLevel - 1) >= plugin.getConfig().getMaxGoldExtractorLevel()) {
-            MessageUtil.sendMessage(player, Messages.getMessage(MessageKey.MAX_LEVEL_REACHED, Messages.getMessage(MessageKey.ELIXIR_EXTRACTOR)));
+            MessageUtil.sendMessage(player, Messages.getMessage(MessageKey.MAX_LEVEL_REACHED, Messages.getMessage(MessageKey.GOLD_EXTRACTOR)));
             return;
         }
 

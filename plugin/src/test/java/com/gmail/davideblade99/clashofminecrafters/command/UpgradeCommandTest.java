@@ -2,10 +2,13 @@ package com.gmail.davideblade99.clashofminecrafters.command;
 
 import com.gmail.davideblade99.clashofminecrafters.CoM;
 import com.gmail.davideblade99.clashofminecrafters.TestSupport;
+import com.gmail.davideblade99.clashofminecrafters.message.MessageKey;
+import com.gmail.davideblade99.clashofminecrafters.message.Messages;
 import com.gmail.davideblade99.clashofminecrafters.player.User;
 import com.gmail.davideblade99.clashofminecrafters.player.currency.Currencies;
 import com.gmail.davideblade99.clashofminecrafters.setting.ElixirExtractorLevel;
 import com.gmail.davideblade99.clashofminecrafters.setting.GoldExtractorLevel;
+import com.gmail.davideblade99.clashofminecrafters.util.bukkit.ColorUtil;
 import com.gmail.davideblade99.clashofminecrafters.util.geometric.Vector;
 import org.bukkit.Location;
 import org.junit.jupiter.api.AfterEach;
@@ -223,5 +226,26 @@ final class UpgradeCommandTest {
 
         assertNotNull(user.getGoldExtractor(), "No gold extractor");
         assertEquals(elixirBefore + hours * elixirExtractor.production, user.getElixir(), "Elixir produced until then lost");
+    }
+
+    /**
+     * Checks that {@code /upgrade gold_extractor} answers that the gold extractor cannot be upgraded when it is at its
+     * highest level
+     *
+     * @since 4.0
+     */
+    @Test
+    @DisplayName("At the highest level, /upgrade gold_extractor says that the gold extractor cannot be upgraded")
+    void goldExtractorMaxLevel() {
+        user.newGoldExtractor(new Vector(0, 64, 0), new Vector(4, 68, -4));
+        user.getGoldExtractor().setLevel(plugin.getConfig().getMaxGoldExtractorLevel());
+        while (player.nextMessage() != null) ;
+
+        player.performCommand("upgrade gold_extractor");
+
+        final String message = player.nextMessage();
+        assertNotNull(message, "No message");
+        final String expected = Messages.getMessage(MessageKey.MAX_LEVEL_REACHED, Messages.getMessage(MessageKey.GOLD_EXTRACTOR));
+        assertTrue(message.endsWith(ColorUtil.colour(expected)), "Unexpected message: " + message);
     }
 }
