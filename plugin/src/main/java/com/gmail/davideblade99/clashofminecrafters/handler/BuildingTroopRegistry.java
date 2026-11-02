@@ -12,10 +12,12 @@ import com.gmail.davideblade99.clashofminecrafters.player.User;
 import com.gmail.davideblade99.clashofminecrafters.player.Village;
 import com.gmail.davideblade99.clashofminecrafters.setting.ArcherTowerLevel;
 import com.gmail.davideblade99.clashofminecrafters.setting.TownHallLevel;
+import com.gmail.davideblade99.clashofminecrafters.util.bukkit.MessageUtil;
 import com.google.common.collect.ArrayListMultimap;
 import net.citizensnpcs.api.CitizensAPI;
 import net.citizensnpcs.api.npc.NPC;
 import net.citizensnpcs.api.npc.NPCRegistry;
+import net.citizensnpcs.api.trait.Trait;
 import net.citizensnpcs.api.trait.trait.Equipment;
 import net.citizensnpcs.api.trait.trait.Equipment.EquipmentSlot;
 import net.citizensnpcs.api.trait.trait.Owner;
@@ -98,7 +100,7 @@ public class BuildingTroopRegistry {
         guardian.data().setPersistent(NPC.Metadata.PICKUP_ITEMS, false); // Prevents item pickup
         guardian.data().setPersistent(NPC.Metadata.DROPS_ITEMS, false); // Prevents item drops
         guardian.data().setPersistent(NPC.Metadata.DAMAGE_OTHERS, true); // Allows the NPC to damage other entities
-        guardian.data().setPersistent(NPC.Metadata.TARGETABLE, false); // Prevents the NPC from being targeted by mobs
+        makeUntargetable(guardian); // Prevents the NPC from being targeted by mobs
         guardian.data().setPersistent("BuildingTroop", "Guardian"); // Identifies the NPC as a guardian of this plugin
 
         guardian.spawn(owner.getVillage().getSpawn());
@@ -157,7 +159,7 @@ public class BuildingTroopRegistry {
         archer.data().setPersistent(NPC.Metadata.PICKUP_ITEMS, false); // Prevents item pickup
         archer.data().setPersistent(NPC.Metadata.DROPS_ITEMS, false); // Prevents item drops
         archer.data().setPersistent(NPC.Metadata.DAMAGE_OTHERS, true); // Allows the NPC to damage other entities
-        archer.data().setPersistent(NPC.Metadata.TARGETABLE, false); // Prevents the NPC from being targeted by mobs
+        makeUntargetable(archer); // Prevents the NPC from being targeted by mobs
         archer.data().setPersistent("BuildingTroop", "Archer"); // Identifies the NPC as an archer of this plugin
 
         archer.spawn(owner.getArcherTower().getArcherPos().toBukkitLocation(plugin.getVillageHandler().getVillageWorld()));
@@ -174,5 +176,33 @@ public class BuildingTroopRegistry {
         final List<NPC> npcs = troops.removeAll(owner.getVillage());
         for (NPC npc : npcs)
             npc.destroy();
+    }
+
+    /**
+     * Prevents {@link org.bukkit.entity.Mob mobs} from targeting the {@link NPC}
+     *
+     * @param npc NPC that mobs must not target
+     *
+     * @since 4.0
+     */
+    private static void makeUntargetable(@Nonnull final NPC npc) {
+        // Citizens 2.0.36 (November 2024) replaced NPC.Metadata.TARGETABLE with TargetableTrait: a direct reference to
+        // either one would not link on the Citizens versions that lack it, so both are looked up by name
+        try {
+            final Class<? extends Trait> trait = Class.forName("net.citizensnpcs.trait.TargetableTrait").asSubclass(Trait.class);
+            trait.getMethod("setTargetable", boolean.class).invoke(npc.getOrAddTrait(trait), false);
+            return;
+        } catch (final ClassNotFoundException ignored) {
+            // Citizens before 2.0.36: it has the metadata
+        } catch (final ReflectiveOperationException e) {
+            MessageUtil.sendError("Unable to prevent mobs from targeting the troops of the villages: " + e);
+            return;
+        }
+
+        try {
+            npc.data().setPersistent(NPC.Metadata.valueOf("TARGETABLE"), false);
+        } catch (final IllegalArgumentException e) {
+            MessageUtil.sendError("Unable to prevent mobs from targeting the troops of the villages: " + e);
+        }
     }
 }
