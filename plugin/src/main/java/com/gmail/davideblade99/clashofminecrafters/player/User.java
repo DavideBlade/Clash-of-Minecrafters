@@ -129,14 +129,14 @@ public final class User {
     }
 
     /**
-     * @return The amount of elixir the player owns
+     * @return The amount of gold the player owns
      */
     public int getGold() {
         return balance.getBalance(Currencies.GOLD);
     }
 
     /**
-     * @return The amount of elixir the player owns
+     * @return The amount of gems the player owns
      */
     public int getGems() {
         return balance.getBalance(Currencies.GEMS);
@@ -337,7 +337,7 @@ public final class User {
     }
 
     /**
-     * @return {@link GoldExtractor} owned by the player or {@code} if the player has never purchased one
+     * @return {@link GoldExtractor} owned by the player or {@code null} if the player has never purchased one
      * @since 3.2
      */
     @Nullable
@@ -363,7 +363,7 @@ public final class User {
     }
 
     /**
-     * @return {@link ArcherTower} owned by the player or {@code} if the player has never purchased one
+     * @return {@link ArcherTower} owned by the player or {@code null} if the player has never purchased one
      * @since 3.2
      */
     @Nullable

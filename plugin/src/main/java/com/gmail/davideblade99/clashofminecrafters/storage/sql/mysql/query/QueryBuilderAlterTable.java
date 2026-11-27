@@ -82,10 +82,7 @@ public final class QueryBuilderAlterTable extends QueryBuilderBase {
      *
      * @return String representation of the query
      *
-     * @throws IllegalStateException If {@link #columnsToAdd}, {@link #columnsToDrop} or {@link #columnsToModify}
-     *                               are empty (i.e., no columns were specified to be modified using the {@link
-     *                               #addColumn(String, String)}, {@link #dropColumn(String)} or {@link
-     *                               #modifyColumn(String, String)} methods)
+     * @throws IllegalStateException If no column is to be added, dropped or modified (see {@link #hasChanges()})
      */
     @Nonnull
     @Override

@@ -48,6 +48,9 @@ import java.util.UUID;
 
 /**
  * Main plugin class
+ * <p>
+ * The getters of the parts of the plugin, such as {@link #getConfig()} and {@link #getPlayerHandler()}, return an
+ * instance only while the plugin is enabled ({@link #isEnabled()}): while it is disabled they return {@code null}.
  *
  * @since 4.0
  */
