@@ -1,5 +1,6 @@
 package com.gmail.davideblade99.clashofminecrafters.util.bukkit;
 
+import org.bukkit.GameRules;
 import org.bukkit.block.banner.PatternType;
 import org.bukkit.inventory.Inventory;
 import org.junit.jupiter.api.AfterEach;
@@ -10,6 +11,7 @@ import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
+import java.lang.reflect.Field;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -84,5 +86,21 @@ final class ApiCompatibilityTest {
     void findsPatternTypes() {
         assertEquals(PatternType.CURLY_BORDER, ApiCompatibility.getPatternType("cbo"));
         assertNull(ApiCompatibility.getPatternType("unknown"));
+    }
+
+    /**
+     * Checks that game rules, renamed or not, are found in {@code org.bukkit.GameRules}, whose constants Paper does not
+     * deprecate
+     *
+     * @since 4.0
+     */
+    @Test
+    @DisplayName("On Paper the game rules are found in GameRules")
+    void findsPaperGameRules() {
+        for (String[] names : new String[][]{{"ADVANCE_TIME", "DO_DAYLIGHT_CYCLE"}, {"KEEP_INVENTORY"}}) {
+            final Field constant = ApiCompatibility.findGameRule(names);
+            assertNotNull(constant, names[0]);
+            assertEquals(GameRules.class, constant.getDeclaringClass(), names[0]);
+        }
     }
 }

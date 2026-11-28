@@ -36,6 +36,15 @@ import java.util.List;
 public final class ApiCompatibility {
 
     /**
+     * Class {@code org.bukkit.GameRules}, or {@code null} if it does not exist. Paper 1.21.11 moved the constants of
+     * the game rules there and keeps those of {@link GameRule} only as deprecated aliases, marked for removal.
+     *
+     * @since 4.0
+     */
+    @Nullable
+    private static final Class<?> PAPER_GAME_RULES = findClass("org.bukkit.GameRules");
+
+    /**
      * {@link InventoryView#getTopInventory()}, or {@code null} if it does not exist. The method exists on every
      * supported version, but {@link InventoryView} is an abstract class up to Minecraft 1.20 and an interface from
      * 1.21: a direct call compiled against one does not link on the other, a reflective call does.
@@ -180,7 +189,8 @@ public final class ApiCompatibility {
      * @param world World in which to set the rule
      * @param value Value of the rule
      * @param names Names of the field of {@link GameRule} that holds the rule (e.g. {@code "KEEP_INVENTORY"} for
-     *              {@link GameRule#KEEP_INVENTORY}), tried in order: the first one that exists on the server is used
+     *              {@link GameRule#KEEP_INVENTORY}), tried in order: the first one that exists on the server is used.
+     *              On Paper 1.21.11 and later each name is looked up first in {@code org.bukkit.GameRules}.
      *
      * @since 4.0
      */
@@ -214,7 +224,9 @@ public final class ApiCompatibility {
     }
 
     /**
-     * Looks up the field of {@link GameRule} that holds the constant of a game rule
+     * Looks up the field that holds the constant of a game rule. Each name is looked up first in
+     * {@code org.bukkit.GameRules}, which only Paper 1.21.11 and later have, then in {@link GameRule}, which has the
+     * constants on Spigot and on older Paper.
      *
      * @param names Names of the field (e.g. {@code "KEEP_INVENTORY"} for {@link GameRule#KEEP_INVENTORY}), tried in order
      *
@@ -225,9 +237,13 @@ public final class ApiCompatibility {
     @Nullable
     static Field findGameRule(@Nonnull final String... names) {
         for (String name : names) {
-            final Field constant = findField(GameRule.class, name);
+            final Field constant = PAPER_GAME_RULES == null ? null : findField(PAPER_GAME_RULES, name);
             if (constant != null)
                 return constant;
+
+            final Field oldConstant = findField(GameRule.class, name);
+            if (oldConstant != null)
+                return oldConstant;
         }
 
         return null;
