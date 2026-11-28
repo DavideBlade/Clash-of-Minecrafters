@@ -138,7 +138,34 @@
                     <systemPropertyVariables>
                         <plugin.api-version>${plugin.api-version}</plugin.api-version>
                     </systemPropertyVariables>
+                    <!-- The *OldestApiTest classes need another classpath: they run in the oldest-api execution -->
+                    <excludes>
+                        <exclude>**/*OldestApiTest.java</exclude>
+                    </excludes>
                 </configuration>
+                <executions>
+                    <!-- The tests above run on MockBukkit's Paper API, the newest one. The plugin looks up some members
+                         of the API by name at run time (ApiCompatibility), so whether they exist on the oldest
+                         supported version shows only when the classes of that version are loaded. This second run
+                         removes MockBukkit and its Paper API from the classpath, leaving the Spigot API compiled
+                         against (spigot-api.version), and runs only the *OldestApiTest classes, which need no server. -->
+                    <execution>
+                        <id>oldest-api</id>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <classpathDependencyExcludes combine.self="override">
+                                <classpathDependencyExclude>org.mockbukkit.mockbukkit:mockbukkit-v1.21</classpathDependencyExclude>
+                                <classpathDependencyExclude>io.papermc.paper:paper-api</classpathDependencyExclude>
+                            </classpathDependencyExcludes>
+                            <includes>
+                                <include>**/*OldestApiTest.java</include>
+                            </includes>
+                            <excludes combine.self="override"/>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
 
             <!-- Shade plugin required to embed HikariCP within the .jar file -->
