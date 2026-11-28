@@ -1,0 +1,60 @@
+# Test servers: Spigot for the latest (26.3) and the oldest supported version (1.18.2), Paper for the latest (26.3)
+name: clash-of-minecrafters
+x-environment: &environment
+  EULA: "TRUE"
+  TYPE: SPIGOT
+  BUILD_FROM_SOURCE: "true" # Spigot cannot be downloaded: BuildTools builds it at the first start
+  MEMORY: 1536M
+  ONLINE_MODE: "FALSE"
+  # The jar is copied into the server at every start, also when it is older than the copy
+  SYNC_SKIP_NEWER_IN_DESTINATION: "false"
+  # WorldEdit is downloaded at every start: the latest release for the server's version
+  MODRINTH_PROJECTS: worldedit
+  # Citizens and Sentinel are not on Modrinth: one pinned build of each for every server
+  # Citizens 2.0.44 b4278 has the modules from 1.8 to 26.3, written for Java 8
+  # Sentinel 2.9.4 b534 is its newest build: Java 8, needs Citizens 2.0.42 or later
+  PLUGINS: |-
+    https://ci.citizensnpcs.co/job/Citizens2/4278/artifact/dist/target/Citizens-2.0.44-b4278.jar
+    https://ci.citizensnpcs.co/job/Sentinel/534/artifact/target/Sentinel-2.9.4-SNAPSHOT-b534.jar
+x-plugin: &plugin
+  type: bind
+  source: ${COM_JAR:-./plugin/target/CoM.jar}
+  target: /plugins/CoM.jar
+  read_only: true
+services:
+  spigot-26.3:
+    image: itzg/minecraft-server:2026.10.1-java25-jdk # BuildTools needs a JDK
+    environment:
+      <<: *environment
+      VERSION: "26.3"
+    ports: ["127.0.0.1:25565:25565"]
+    volumes:
+      - spigot-26.3:/data
+      - *plugin
+    stop_grace_period: 1m # Time to save the worlds
+  spigot-1.18.2:
+    image: itzg/minecraft-server:2026.10.1-java17-graalvm # The image's only Java 17 with a JDK; 1.18.2 accepts Java 17 or 18
+    environment:
+      <<: *environment
+      VERSION: "1.18.2"
+    ports: ["127.0.0.1:25566:25565"]
+    volumes:
+      - spigot-1.18.2:/data
+      - *plugin
+    stop_grace_period: 1m
+  paper-26.3:
+    image: itzg/minecraft-server:2026.10.1-java25
+    environment:
+      <<: *environment
+      TYPE: PAPER
+      BUILD_FROM_SOURCE: "false" # Paper is downloaded, no BuildTools
+      VERSION: "26.3"
+    ports: ["127.0.0.1:25567:25565"]
+    volumes:
+      - paper-26.3:/data
+      - *plugin
+    stop_grace_period: 1m
+volumes:
+  spigot-26.3:
+  spigot-1.18.2:
+  paper-26.3:
