@@ -23,12 +23,12 @@ import com.gmail.davideblade99.clashofminecrafters.setting.Settings;
 import com.gmail.davideblade99.clashofminecrafters.storage.DatabaseFactory;
 import com.gmail.davideblade99.clashofminecrafters.storage.PlayerDatabase;
 import com.gmail.davideblade99.clashofminecrafters.storage.sql.AbstractSQLDatabase;
+import com.gmail.davideblade99.clashofminecrafters.util.bukkit.ApiCompatibility;
 import com.gmail.davideblade99.clashofminecrafters.util.bukkit.MessageUtil;
 import com.gmail.davideblade99.clashofminecrafters.world.PlainsEmptyWorldGenerator;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryView;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.plugin.Plugin;
@@ -97,10 +97,7 @@ public class CoM extends JavaPlugin {
     @Override
     public void onEnable() {
         try {
-            if (!checkVersion()) {
-                MessageUtil.sendError("This version has been tested on the following versions:" + String.join(", ", TESTED_VERSIONS));
-                MessageUtil.sendError("The server is on a different version and the plugin may not work properly");
-            }
+            checkCompatibility();
 
             instance = this;
             settings = new Settings(this);
@@ -172,9 +169,11 @@ public class CoM extends JavaPlugin {
             warHandler.removeAllIslandsUnderAttack(Messages.getMessage(MessageKey.RELOAD)); // Stop all raids
 
         // Close all plugin menus
-        for (Player player : Bukkit.getOnlinePlayers())
-            if (getTopInventory(player).getHolder() instanceof MenuInventoryHolder)
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            final Inventory topInventory = ApiCompatibility.getTopInventory(player);
+            if (topInventory != null && topInventory.getHolder() instanceof MenuInventoryHolder)
                 player.closeInventory();
+        }
 
         Bukkit.getScheduler().cancelTasks(this);
         HandlerList.unregisterAll(this);
@@ -299,57 +298,6 @@ public class CoM extends JavaPlugin {
         }
     }
 
-    /**
-     * Returns the top {@link Inventory} of the {@link InventoryView} a player has open, as
-     * {@link InventoryView#getTopInventory()} does
-     *
-     * @param player Player whose open view is read
-     *
-     * @return The inventory open at the top of the view
-     *
-     * @since 4.0
-     */
-    @Nonnull
-    private static Inventory getTopInventory(@Nonnull final Player player) {
-        // getTopInventory() exists on every version, but InventoryView is an abstract class up to Minecraft 1.20 and an
-        // interface from 1.21: a direct call compiled against one does not link on the other, a reflective call does
-        try {
-            return (Inventory) InventoryView.class.getMethod("getTopInventory").invoke(player.getOpenInventory());
-        } catch (final ReflectiveOperationException e) {
-            throw new IllegalStateException("Unable to get the inventory open by " + player.getName(), e);
-        }
-    }
-
-    /**
-     * Sets a boolean {@link GameRule} in a {@link World}. If none of the specified names exists on the server, the rule
-     * is not set and an error is logged.
-     *
-     * @param world World in which to set the rule
-     * @param value Value of the rule
-     * @param names Names of the field of {@link GameRule} that holds the rule (e.g. {@code "KEEP_INVENTORY"} for
-     *              {@link GameRule#KEEP_INVENTORY}), tried in order: the first one that exists on the server is used
-     *
-     * @since 4.0
-     */
-    @SuppressWarnings("unchecked")
-    private static void setGameRule(@Nonnull final World world, final boolean value, @Nonnull final String... names) {
-        // In Minecraft 1.21.11 GameRule became an interface and some rules were renamed: the constant is read by name,
-        // so that the plugin compiled against the 1.18 API finds it on every version
-        for (String name : names) {
-            final GameRule<Boolean> rule;
-            try {
-                rule = (GameRule<Boolean>) GameRule.class.getField(name).get(null);
-            } catch (final ReflectiveOperationException ignored) {
-                continue; // Not on this version: try the next name
-            }
-
-            world.setGameRule(rule, value);
-            return;
-        }
-
-        MessageUtil.sendError("The game rule " + String.join("/", names) + " does not exist on this version: it was not set in the world of villages.");
-    }
-
     private void setupVillageWorld() {
         final World world = getServer().createWorld(new WorldCreator(VillageHandler.VILLAGE_WORLD_NAME).generator(new PlainsEmptyWorldGenerator())); // Load or create world
 
@@ -365,7 +313,7 @@ public class CoM extends JavaPlugin {
         world.setWaterAnimalSpawnLimit(0);
 
         for (VillageHandler.GameRuleSetting rule : VillageHandler.GAME_RULES)
-            setGameRule(world, rule.value(), rule.names().toArray(new String[0]));
+            ApiCompatibility.setGameRule(world, rule.value(), rule.names().toArray(new String[0]));
 
 
         MessageUtil.sendInfo("World of villages has been loaded.");
@@ -428,6 +376,21 @@ public class CoM extends JavaPlugin {
         pm.registerEvents(new RaidWin(this), this);
         pm.registerEvents(new RaidLost(this), this);
         pm.registerEvents(new AntiGrief(this), this);
+    }
+
+    /**
+     * Checks what may not work on this server and warns on the console about it: a Minecraft version on which the
+     * plugin has not been tested, and the classes, methods and fields of the Bukkit and Citizens APIs that the server
+     * does not have
+     *
+     * @since 4.0
+     */
+    private void checkCompatibility() {
+        if (!checkVersion()) {
+            MessageUtil.sendError("This version has been tested on the following versions:" + String.join(", ", TESTED_VERSIONS));
+            MessageUtil.sendError("The server is on a different version and the plugin may not work properly");
+        }
+        ApiCompatibility.logMissing();
     }
 
     /**

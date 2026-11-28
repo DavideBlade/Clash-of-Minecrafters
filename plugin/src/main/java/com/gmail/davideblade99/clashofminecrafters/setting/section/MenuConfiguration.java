@@ -11,6 +11,7 @@ import com.gmail.davideblade99.clashofminecrafters.menu.Menu;
 import com.gmail.davideblade99.clashofminecrafters.menu.item.BaseItem;
 import com.gmail.davideblade99.clashofminecrafters.menu.item.ConfigurableItem;
 import com.gmail.davideblade99.clashofminecrafters.util.Pair;
+import com.gmail.davideblade99.clashofminecrafters.util.bukkit.ApiCompatibility;
 import com.gmail.davideblade99.clashofminecrafters.util.bukkit.ColorUtil;
 import com.gmail.davideblade99.clashofminecrafters.util.bukkit.ItemBuilder;
 import com.gmail.davideblade99.clashofminecrafters.util.bukkit.MessageUtil;
@@ -27,7 +28,6 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemStack;
 
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 import java.util.*;
 
 /**
@@ -335,7 +335,7 @@ public final class MenuConfiguration extends SectionConfiguration {
                 continue; // Non-existent color
             }
 
-            final PatternType patternType = matchPatternType(split[1].trim().toLowerCase(Locale.ENGLISH));
+            final PatternType patternType = ApiCompatibility.getPatternType(split[1].trim().toLowerCase(Locale.ENGLISH));
             if (patternType == null) {
                 MessageUtil.sendError("The banner pattern \"" + split[1] + "\" of \"" + itemName + "\" item in menu \"" + menuName + "\" is incorrect. Pattern will be ignored.");
                 continue; // Wrong pattern code
@@ -345,26 +345,5 @@ public final class MenuConfiguration extends SectionConfiguration {
         }
 
         return pattern;
-    }
-
-    /**
-     * Finds a {@link PatternType}, the design of a {@link org.bukkit.block.banner.Pattern} of a
-     * {@link org.bukkit.inventory.meta.BannerMeta banner}, by its identifier
-     *
-     * @param identifier Identifier of the pattern, as returned by {@link PatternType#getIdentifier()}
-     *
-     * @return The {@link PatternType} with the specified identifier, or {@code null} if none has it
-     *
-     * @since 4.0
-     */
-    @Nullable
-    private static PatternType matchPatternType(@Nonnull final String identifier) {
-        // getByIdentifier(String) exists on every version, but PatternType is an enum up to Minecraft 1.20 and an
-        // interface from 1.21: a direct call compiled against one does not link on the other, a reflective call does
-        try {
-            return (PatternType) PatternType.class.getMethod("getByIdentifier", String.class).invoke(null, identifier);
-        } catch (final ReflectiveOperationException ignored) {
-            return null;
-        }
     }
 }
