@@ -1,16 +1,19 @@
-# At every push, on every branch, and for pull requests from forks: build, tests on MockBukkit, check of the
-# Java version of the jar, and compile against every supported Spigot API and Paper API.
+# At every push to master, for every pull request and when started by hand: build, tests on MockBukkit, check
+# of the Java version of the jar, and compile against every supported Spigot API and Paper API.
 name: Build
 
 on:
   push:
+    branches: [master]
+    # A change only to these files needs no build
+    paths-ignore: ['**.md']
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# A new push to the same branch cancels the run still going for the previous one
+# A new push cancels the run still going for the same branch or pull request
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -18,8 +21,6 @@ concurrency:
 jobs:
   build:
     name: Build and tests
-    # A pull request from a branch of this repository was already built by its push
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -45,7 +46,6 @@ jobs:
 
   versions:
     name: Find the Spigot and Paper API releases
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -72,7 +72,6 @@ jobs:
   api-versions:
     name: Compile against Spigot API ${{ matrix.api.minecraft }}
     needs: versions
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -102,7 +101,6 @@ jobs:
   paper-api-versions:
     name: Compile against Paper API ${{ matrix.paper.minecraft }}
     needs: versions
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
