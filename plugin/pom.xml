@@ -22,6 +22,7 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- Paper API needed by MockBukkit. With -Dpaper-api.version the paper-api profile below replaces it -->
         <dependency>
             <groupId>io.papermc.paper</groupId>
             <artifactId>paper-api</artifactId>
@@ -52,14 +53,48 @@
             <groupId>org.mcmonkey</groupId>
             <artifactId>sentinel</artifactId>
         </dependency>
-
-        <dependency>
-            <groupId>org.spigotmc</groupId>
-            <artifactId>spigot-api</artifactId>
-            <version>${spigot-api.maven-version}</version>
-            <scope>provided</scope>
-        </dependency>
     </dependencies>
+
+    <profiles>
+        <!-- Active by default: the code compiles against the version of the Spigot API in spigot-api.version -->
+        <profile>
+            <id>spigot-api</id>
+            <activation>
+                <property>
+                    <name>!paper-api.version</name>
+                </property>
+            </activation>
+            <dependencies>
+                <dependency>
+                    <groupId>org.spigotmc</groupId>
+                    <artifactId>spigot-api</artifactId>
+                    <version>${spigot-api.maven-version}</version>
+                    <scope>provided</scope>
+                </dependency>
+            </dependencies>
+        </profile>
+
+        <!-- Active with -Dpaper-api.version=<version of paper-api, e.g. 1.21.11-R0.1-SNAPSHOT>: the code compiles
+             against that version of the Paper API instead of the Spigot API, to find what Paper removed or changed.
+             It only compiles: run it with -Dmaven.test.skip=true, because the tests run on MockBukkit, which works
+             only with its own Paper API version (the test dependency above). -->
+        <profile>
+            <id>paper-api</id>
+            <activation>
+                <property>
+                    <name>paper-api.version</name>
+                </property>
+            </activation>
+            <dependencies>
+                <dependency>
+                    <groupId>io.papermc.paper</groupId>
+                    <artifactId>paper-api</artifactId>
+                    <version>${paper-api.version}</version>
+                    <scope>provided</scope>
+                </dependency>
+            </dependencies>
+        </profile>
+    </profiles>
 
     <build>
         <finalName>CoM</finalName>

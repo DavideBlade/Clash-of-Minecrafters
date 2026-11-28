@@ -82,6 +82,14 @@
                 <artifactId>worldedit-bukkit</artifactId>
                 <version>${worldedit.version}</version>
                 <scope>provided</scope>
+                <exclusions>
+                    <!-- worldedit-bukkit declares the Spigot API 1.16.1 as a dependency: without this exclusion it would
+                         be on the classpath next to the API chosen with spigot-api.version or paper-api.version -->
+                    <exclusion>
+                        <groupId>org.spigotmc</groupId>
+                        <artifactId>spigot-api</artifactId>
+                    </exclusion>
+                </exclusions>
             </dependency>
             <dependency>
                 <groupId>com.sk89q.worldedit</groupId>

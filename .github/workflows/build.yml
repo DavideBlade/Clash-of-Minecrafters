@@ -1,5 +1,5 @@
 # At every push, on every branch, and for pull requests from forks: build, tests on MockBukkit, check of the
-# Java version of the jar, and compile against every supported Spigot API.
+# Java version of the jar, and compile against every supported Spigot API and Paper API.
 name: Build
 
 on:
@@ -44,12 +44,13 @@ jobs:
         run: python3 .github/scripts/check-class-version.py plugin/target/CoM.jar 17
 
   versions:
-    name: Find the Spigot API releases
+    name: Find the Spigot and Paper API releases
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       api: ${{ steps.list.outputs.api }}
+      paper: ${{ steps.paper.outputs.paper }}
     steps:
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -61,6 +62,12 @@ jobs:
       - name: Read the releases from Spigot's Maven repository
         id: list
         run: echo "api=$(python3 .github/scripts/spigot-api-versions.py 1.18)" >> "$GITHUB_OUTPUT"
+
+      # Every release of the Paper API from the oldest supported version to the latest one, read from PaperMC's Maven
+      # repository (Paper has no release for some versions, e.g. 1.21.2)
+      - name: Read the releases from PaperMC's Maven repository
+        id: paper
+        run: echo "paper=$(python3 .github/scripts/paper-api-versions.py 1.18)" >> "$GITHUB_OUTPUT"
 
   api-versions:
     name: Compile against Spigot API ${{ matrix.api }}
@@ -91,3 +98,36 @@ jobs:
         env:
           API: ${{ matrix.api }}
         run: ./mvnw -B -Dspigot-api.version="$API" compile
+
+  paper-api-versions:
+    name: Compile against Paper API ${{ matrix.paper.minecraft }}
+    needs: versions
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      # Every version is checked even when another one fails
+      fail-fast: false
+      matrix:
+        # Paper is a fork of Spigot: since the hard fork (1.21.4) its API may drop or change Spigot methods
+        paper: ${{ fromJSON(needs.versions.outputs.paper) }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 25 (Temurin) and the Maven cache
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      # -Dpaper-api.version activates the paper-api profile of plugin/pom.xml, which compiles against this Paper API
+      # instead of the Spigot API. Only for compilation: the tests run on MockBukkit, which needs its own Paper API
+      # version
+      - name: Compile
+        env:
+          PAPER_API: ${{ matrix.paper.artifact }}
+        run: ./mvnw -B -Dpaper-api.version="$PAPER_API" -Dmaven.test.skip=true compile
