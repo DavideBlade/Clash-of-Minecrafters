@@ -32,15 +32,12 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.plugin.PluginDescriptionFile;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.plugin.java.JavaPluginLoader;
 import org.primesoft.asyncworldedit.api.IAsyncWorldEdit;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import java.io.File;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
@@ -83,10 +80,6 @@ public class CoM extends JavaPlugin {
 
     public CoM() {
         super();
-    }
-
-    protected CoM(@Nonnull final JavaPluginLoader loader, @Nonnull final PluginDescriptionFile description, @Nonnull final File dataFolder, @Nonnull final File file) {
-        super(loader, description, dataFolder, file);
     }
 
     //TODO: quando possibile non usare questo metodo statico ma passare l'istanza col costruttore
@@ -306,7 +299,7 @@ public class CoM extends JavaPlugin {
         world.setPVP(true); // Troops (NPCs) are players, so PvP must be enabled (a listener prevents pvp between players)
         world.setSpawnFlags(true, false);
         world.setAutoSave(true);
-        world.setKeepSpawnInMemory(false);
+        ApiCompatibility.setKeepSpawnInMemory(world, false);
 
         world.setAnimalSpawnLimit(0);
         world.setMonsterSpawnLimit(0);

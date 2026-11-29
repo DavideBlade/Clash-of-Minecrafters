@@ -75,7 +75,8 @@ final class PluginEnableTest {
     }
 
     /**
-     * Checks that every command of plugin.yml has an executor of the plugin once the plugin has started
+     * Checks that every command of plugin.yml has an {@link org.bukkit.command.CommandExecutor executor} of the plugin
+     * once the plugin has started
      *
      * @since 4.0
      */
@@ -93,12 +94,12 @@ final class PluginEnableTest {
     }
 
     /**
-     * Checks that the plugin stops when WorldEdit is missing, without printing any exception to the standard error
+     * Checks that the plugin stops safely (without printing any stack trace) when WorldEdit is missing
      *
      * @since 4.0
      */
     @Test
-    @DisplayName("The plugin stops if WorldEdit is missing, without errors")
+    @DisplayName("The plugin stops safely if WorldEdit is missing")
     void disablesWithoutWorldEdit() {
         server = MockBukkit.mock();
         server.addSimpleWorld("world");
@@ -146,7 +147,9 @@ final class PluginEnableTest {
     }
 
     /**
-     * Checks that the world of villages is created with its game rules, difficulty, auto save and PvP setting
+     * Checks that the {@linkplain VillageHandler#VILLAGE_WORLD_NAME world of villages} is created with its
+     * {@linkplain VillageHandler#GAME_RULES game rules}, difficulty, auto save and PvP setting, and that its spawn area is
+     * not kept loaded
      *
      * @since 4.0
      */
@@ -167,6 +170,7 @@ final class PluginEnableTest {
         }
         assertEquals(Difficulty.PEACEFUL, world.getDifficulty(), "Difficulty");
         assertTrue(world.isAutoSave(), "Auto save");
+        assertFalse(world.getKeepSpawnInMemory(), "Spawn area kept loaded");
         assertTrue(world.getPVP(), "PvP must be on: troops are NPC players");
     }
 }

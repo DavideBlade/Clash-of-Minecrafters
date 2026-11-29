@@ -29,7 +29,7 @@ import java.util.List;
  * {@linkplain java.lang.reflect reflection}.
  * <p>
  * Methods and classes are looked up once, the first time this class is used, and {@link #logMissing()} lists those
- * that do not exist on the server. Game rules are looked up when they are set.
+ * that the plugin needs and the server does not have. Game rules are looked up when they are set.
  *
  * @since 4.0
  */
@@ -63,6 +63,18 @@ public final class ApiCompatibility {
      */
     @Nullable
     private static final Method GET_PATTERN_TYPE = findMethod(PatternType.class, "getByIdentifier", String.class);
+
+    /**
+     * {@link World#setKeepSpawnInMemory(boolean)}, or {@code null} if it does not exist.
+     * <p>
+     * Older Minecraft versions keep the area around the spawn point of a world always loaded, even with no player near
+     * it, and this method turns that off. Minecraft 1.21.9 removed that feature, so there is nothing to turn off: Spigot
+     * deprecates the method and Paper's API marks it for removal.
+     *
+     * @since 4.1
+     */
+    @Nullable
+    private static final Method SET_KEEP_SPAWN_IN_MEMORY = findMethod(World.class, "setKeepSpawnInMemory", boolean.class);
 
     /**
      * Citizens trait {@code TargetableTrait}, or {@code null} if it does not exist. It replaced the metadata
@@ -179,6 +191,29 @@ public final class ApiCompatibility {
             return (PatternType) GET_PATTERN_TYPE.invoke(null, identifier);
         } catch (final IllegalAccessException | InvocationTargetException ignored) {
             return null;
+        }
+    }
+
+    /**
+     * Sets whether the spawn area of a {@link World} stays loaded when no player is near it, as
+     * {@link World#setKeepSpawnInMemory(boolean)} does. Nothing changes on a server without that method (feature removed
+     * from Minecraft 1.21.9), where the spawn area is not kept loaded.
+     *
+     * @param world      World whose spawn area is set
+     * @param keepLoaded {@code true} to keep the spawn area loaded, {@code false} to let it unload
+     *
+     * @throws IllegalStateException If {@link World#setKeepSpawnInMemory(boolean)} throws an exception
+     *
+     * @since 4.1
+     */
+    public static void setKeepSpawnInMemory(@Nonnull final World world, final boolean keepLoaded) {
+        if (SET_KEEP_SPAWN_IN_MEMORY == null)
+            return; // This server doesn't have the feature to keep the spawn area loaded
+
+        try {
+            SET_KEEP_SPAWN_IN_MEMORY.invoke(world, keepLoaded);
+        } catch (final IllegalAccessException | InvocationTargetException e) {
+            throw new IllegalStateException("Unable to set whether the spawn area of " + world.getName() + " stays loaded", causeOf(e));
         }
     }
 
