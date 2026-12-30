@@ -4,14 +4,14 @@
  * All Rights Reserved.
  */
 
-package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysql.query;
+package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysqlmariadb.query;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.*;
 
 /**
- * MySQL INSERT query builder.
+ * MySQL and MariaDB INSERT query builder.
  *
  * Set columns and values to be inserted with {@link #safeValue(String...)} or {@link #value(String, String)} is
  * mandatory. If they are not set before calling {@link #toQuery()}, an {@link IllegalStateException} will be

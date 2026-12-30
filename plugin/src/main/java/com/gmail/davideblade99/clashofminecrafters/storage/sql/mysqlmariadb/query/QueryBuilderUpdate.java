@@ -4,7 +4,7 @@
  * All Rights Reserved.
  */
 
-package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysql.query;
+package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysqlmariadb.query;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * MySQL UPDATE query builder.
+ * MySQL and MariaDB UPDATE query builder.
  *
  * Set the columns to be updated with {@link #setSafe(String)} or {@link #set(String, String)} is mandatory. If
  * they are not set before calling {@link #toQuery()}, an {@link IllegalStateException} will be thrown.

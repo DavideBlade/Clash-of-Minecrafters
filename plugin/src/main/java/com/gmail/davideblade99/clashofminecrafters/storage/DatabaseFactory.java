@@ -9,7 +9,7 @@ package com.gmail.davideblade99.clashofminecrafters.storage;
 import com.gmail.davideblade99.clashofminecrafters.CoM;
 import com.gmail.davideblade99.clashofminecrafters.setting.Settings;
 import com.gmail.davideblade99.clashofminecrafters.storage.file.YAMLDatabase;
-import com.gmail.davideblade99.clashofminecrafters.storage.sql.mysql.MySQLDatabase;
+import com.gmail.davideblade99.clashofminecrafters.storage.sql.mysqlmariadb.MySQLMariaDBDatabase;
 
 import javax.annotation.Nonnull;
 import java.sql.SQLException;
@@ -41,7 +41,8 @@ public final class DatabaseFactory {
             case YAML:
                 return new YAMLDatabase(plugin);
             case MYSQL:
-                return new MySQLDatabase(plugin, settings.getHost(), settings.getPort(), settings.getDatabase(), settings.getUsername(), settings.getPassword());
+            case MARIADB:
+                return new MySQLMariaDBDatabase(plugin, settings.getHost(), settings.getPort(), settings.getDatabase(), settings.getUsername(), settings.getPassword());
             default:
                 throw new IllegalStateException("Unexpected value: " + settings.getDatabaseType());
         }

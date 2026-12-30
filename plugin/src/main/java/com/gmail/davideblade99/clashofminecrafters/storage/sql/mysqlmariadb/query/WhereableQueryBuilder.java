@@ -4,14 +4,14 @@
  * All Rights Reserved.
  */
 
-package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysql.query;
+package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysqlmariadb.query;
 
 import javax.annotation.Nonnull;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Represents MySQL query builders that can specify the WHERE clause
+ * Represents MySQL and MariaDB query builders that can specify the WHERE clause
  *
  * @author DavideBlade
  * @see QueryBuilderSelect

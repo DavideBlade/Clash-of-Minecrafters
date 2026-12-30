@@ -1,5 +1,5 @@
-# At every push, for every pull request and when started by hand: build, tests on MockBukkit, check of the Java version of
-# the jar, and compile against every supported Spigot API and Paper API
+# At every push, for every pull request and when started by hand: build, tests on MockBukkit and on real databases, check of
+# the Java version of the jar, and compile against every supported Spigot API and Paper API
 name: Build
 
 on:
@@ -83,7 +83,7 @@ jobs:
     strategy:
       # Every version is checked even when another one fails
       fail-fast: false
-      # Maven Central refuses some downloads (429) when every job starts at once: with the other matrix, at most 10 jobs
+      # Maven Central refuses some downloads (429) when every job starts at once: with the other matrices, at most 12 jobs
       # run at the same time
       max-parallel: 5
       matrix:
@@ -118,7 +118,7 @@ jobs:
     strategy:
       # Every version is checked even when another one fails
       fail-fast: false
-      # Maven Central refuses some downloads (429) when every job starts at once: with the other matrix, at most 10 jobs
+      # Maven Central refuses some downloads (429) when every job starts at once: with the other matrices, at most 12 jobs
       # run at the same time
       max-parallel: 5
       matrix:
@@ -142,3 +142,62 @@ jobs:
         env:
           PAPER_API: ${{ matrix.paper.artifact }}
         run: ./mvnw -B -ntp -Dpaper-api.version="$PAPER_API" compile
+
+  # Runs the tests on real MariaDB and MySQL databases. The plugin uses the MySQL driver included in the server
+  databases:
+    name: ${{ matrix.database }} (driver ${{ matrix.driver.version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      # Every version is checked even when another one fails
+      fail-fast: false
+      # Maven Central refuses some downloads (429) when every job starts at once: with the other matrices, at most 12 jobs
+      # run at the same time
+      max-parallel: 2
+      matrix:
+        database: ['mariadb:10.11', 'mariadb:11.8', 'mariadb:12.3', 'mysql:8.4', 'mysql:9.7']
+        # The tests run with the oldest and the newest version of the driver included in the supported versions of
+        # Spigot and Paper
+        driver:
+          # Spigot and Paper 1.18
+          - { groupId: mysql, artifactId: mysql-connector-java, version: 8.0.27 }
+          # Spigot 26.3
+          - { groupId: com.mysql, artifactId: mysql-connector-j, version: 26.7.0 }
+    services:
+      database:
+        image: ${{ matrix.database }}
+        # Database data matching the default values in config.yml, which the plugin will use
+        env:
+          MYSQL_DATABASE: CoM
+          MYSQL_USER: user
+          MYSQL_PASSWORD: pass
+          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+        ports: ['3306:3306']
+        # The job waits until the database accepts connections. The command has a different name in the two databases
+        options: >-
+          --health-cmd "mariadb-admin ping -h 127.0.0.1 || mysqladmin ping -h 127.0.0.1"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+
+      # -Dmysql-driver.version adds the MySQL driver to the tests and enables those that need a database
+      - name: Run the tests
+        env:
+          GROUP_ID: ${{ matrix.driver.groupId }}
+          ARTIFACT_ID: ${{ matrix.driver.artifactId }}
+          VERSION: ${{ matrix.driver.version }}
+        run: >-
+          ./mvnw -B -ntp -Dmysql-driver.groupId="$GROUP_ID" -Dmysql-driver.artifactId="$ARTIFACT_ID"
+          -Dmysql-driver.version="$VERSION" test

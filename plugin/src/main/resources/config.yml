@@ -32,14 +32,15 @@ Raid timeout: 180
 Max players per clan: 15
 # How many exp must receive the attacker's clan if raid has been successful?
 Exp for raid: 2
-# MySQL data
-MySQL:
-  Enabled: false
+# Where the data of the players is stored: "YAML", "MySQL" or "MariaDB".
+Player storage: YAML
+# Connection to the MySQL or MariaDB database. Ignored when "Player storage" is "YAML".
+Database:
   Host: localhost
   Port: 3306
   Username: user
   Password: pass
-  Database: CoM
+  Database name: CoM
 # Set to false if plugin doesn't check for new updates.
 Check for update: true
 # Set the starting balance for new players. Set to 0 to not give that currency.

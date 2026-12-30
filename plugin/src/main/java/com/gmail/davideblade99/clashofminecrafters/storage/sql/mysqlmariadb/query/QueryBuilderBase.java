@@ -4,7 +4,7 @@
  * All Rights Reserved.
  */
 
-package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysql.query;
+package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysqlmariadb.query;
 
 import com.gmail.davideblade99.clashofminecrafters.storage.sql.ConnectionPoolManager;
 
@@ -13,7 +13,7 @@ import javax.annotation.Nullable;
 import java.sql.*;
 
 /**
- * Base of MySQL query builders. Contains all general methods that can be used by all builders.
+ * Base of MySQL and MariaDB query builders. Contains all general methods that can be used by all builders.
  *
  * Classes that extend this class can only be instantiated via {@link QueryBuilder}.
  *

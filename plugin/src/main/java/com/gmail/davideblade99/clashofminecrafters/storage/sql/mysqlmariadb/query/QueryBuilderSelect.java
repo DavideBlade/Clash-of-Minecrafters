@@ -4,14 +4,14 @@
  * All Rights Reserved.
  */
 
-package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysql.query;
+package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysqlmariadb.query;
 
 import javax.annotation.Nonnull;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * MySQL SELECT query builder.
+ * MySQL and MariaDB SELECT query builder.
  *
  * Set a table with {@link #from(String)} is mandatory. If it is not set before calling {@link #toQuery()}, an
  * {@link IllegalStateException} will be thrown.
@@ -78,7 +78,7 @@ public final class QueryBuilderSelect extends WhereableQueryBuilder {
      * @return This builder
      */
     @Nonnull
-    public QueryBuilderSelect orderBy(@Nonnull final MySQLFunction function) {
+    public QueryBuilderSelect orderBy(@Nonnull final MySQLMariaDBFunction function) {
         this.orders.add(function + " ASC");
         return this;
     }

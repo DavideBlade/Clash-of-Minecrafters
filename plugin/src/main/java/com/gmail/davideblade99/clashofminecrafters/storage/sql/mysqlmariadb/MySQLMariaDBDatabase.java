@@ -4,19 +4,20 @@
  * All Rights Reserved.
  */
 
-package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysql;
+package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysqlmariadb;
 
 import com.gmail.davideblade99.clashofminecrafters.CoM;
 import com.gmail.davideblade99.clashofminecrafters.building.ArcherTower;
 import com.gmail.davideblade99.clashofminecrafters.building.ElixirExtractor;
 import com.gmail.davideblade99.clashofminecrafters.building.GoldExtractor;
 import com.gmail.davideblade99.clashofminecrafters.file.log.ErrorLog;
+import com.gmail.davideblade99.clashofminecrafters.handler.ClanHandler;
 import com.gmail.davideblade99.clashofminecrafters.player.User;
 import com.gmail.davideblade99.clashofminecrafters.player.Village;
 import com.gmail.davideblade99.clashofminecrafters.player.currency.Balance;
 import com.gmail.davideblade99.clashofminecrafters.storage.Columns;
 import com.gmail.davideblade99.clashofminecrafters.storage.sql.AbstractSQLDatabase;
-import com.gmail.davideblade99.clashofminecrafters.storage.sql.mysql.query.*;
+import com.gmail.davideblade99.clashofminecrafters.storage.sql.mysqlmariadb.query.*;
 import com.gmail.davideblade99.clashofminecrafters.storage.type.bean.UserDatabaseType;
 import com.gmail.davideblade99.clashofminecrafters.util.bukkit.BukkitLocationUtil;
 import com.gmail.davideblade99.clashofminecrafters.util.bukkit.MessageUtil;
@@ -38,7 +39,13 @@ import java.util.UUID;
 //TODO (spunto): https://github.com/GabrielRStella/Utility/tree/master/src/com/ralitski/util/sql
 
 //TODO: async con thread pool
-public final class MySQLDatabase extends AbstractSQLDatabase {
+/**
+ * Storage of the players' data in a MySQL or MariaDB database.
+ * <p>
+ * Since MariaDB is a fork of MySQL, it is reached with the MySQL driver included in the server and accepts the same
+ * queries.
+ */
+public final class MySQLMariaDBDatabase extends AbstractSQLDatabase {
 
     private final static String TABLE_NAME = "Players";
 
@@ -57,7 +64,7 @@ public final class MySQLDatabase extends AbstractSQLDatabase {
      *
      * @throws SQLException If an error occurs while creating the table on the database
      */
-    public MySQLDatabase(@Nonnull final CoM plugin, @Nonnull final String host, final int port, @Nonnull final String database, @Nonnull final String user, @Nonnull final String password) throws SQLException {
+    public MySQLMariaDBDatabase(@Nonnull final CoM plugin, @Nonnull final String host, final int port, @Nonnull final String database, @Nonnull final String user, @Nonnull final String password) throws SQLException {
         super(plugin, "com.mysql.jdbc.Driver", "jdbc:mysql://" + host + ":" + port + "/" + database, user, password);
 
         this.databaseName = database;
@@ -103,7 +110,7 @@ public final class MySQLDatabase extends AbstractSQLDatabase {
                         .orColumn(Columns.ISLAND_ORIGIN).isNotNull()
                         .orColumn(Columns.ISLAND_SIZE).isNotNull()
                         .orColumn(Columns.ISLAND_EXPANSIONS).isNotNull())
-                .orderBy(MySQLFunction.RAND)
+                .orderBy(MySQLMariaDBFunction.RAND)
                 .limit(1);
 
         final UUID[] playerUUID = {null}; // Workaround to allow the use of the variable in the inner anonymous class
@@ -154,7 +161,7 @@ public final class MySQLDatabase extends AbstractSQLDatabase {
                         .closeParenthesis()
                         .andColumn(Columns.CLAN).isNotNull()
                         .andColumn(Columns.CLAN).differsFrom(clanName))
-                .orderBy(MySQLFunction.RAND)
+                .orderBy(MySQLMariaDBFunction.RAND)
                 .limit(1);
 
         final UUID[] playerUUID = {null}; // Workaround to allow the use of the variable in the inner anonymous class
@@ -326,7 +333,7 @@ public final class MySQLDatabase extends AbstractSQLDatabase {
      * @since 4.1
      */
     @Nonnull
-    static QueryBuilderInsert storeUserQuery(@Nonnull final UUID playerUUID, @Nonnull final User user) {
+    private static QueryBuilderInsert storeUserQuery(@Nonnull final UUID playerUUID, @Nonnull final User user) {
         final int gold = user.getGold();
         final int elixir = user.getElixir();
         final int gems = user.getGems();
@@ -435,7 +442,7 @@ public final class MySQLDatabase extends AbstractSQLDatabase {
                 .withColumn(Columns.GOLD, "INT UNSIGNED NOT NULL DEFAULT 0")
                 .withColumn(Columns.ELIXIR, "INT UNSIGNED NOT NULL DEFAULT 0")
                 .withColumn(Columns.TROPHIES, "INT UNSIGNED NOT NULL DEFAULT 0")
-                .withColumn(Columns.CLAN, "varchar(30) DEFAULT NULL")
+                .withColumn(Columns.CLAN, "varchar(" + ClanHandler.MAX_NAME_LENGTH + ") DEFAULT NULL")
                 .withColumn(Columns.COLLECTION_TIME, "varchar(21) DEFAULT NULL")
                 .withColumn(Columns.ARCHER_TOWER_LEVEL, "INT NOT NULL DEFAULT 0")
                 .withColumn(Columns.TOWER_ARCHER_LOCATION, "varchar(60) DEFAULT NULL")
@@ -471,7 +478,7 @@ public final class MySQLDatabase extends AbstractSQLDatabase {
             if (isColumnMissing(databaseName, TABLE_NAME, md, Columns.TROPHIES))
                 queryBuilderAlterTable.addColumn(Columns.TROPHIES, "INT UNSIGNED NOT NULL DEFAULT 0");
             if (isColumnMissing(databaseName, TABLE_NAME, md, Columns.CLAN))
-                queryBuilderAlterTable.addColumn(Columns.CLAN, "varchar(30) DEFAULT NULL");
+                queryBuilderAlterTable.addColumn(Columns.CLAN, "varchar(" + ClanHandler.MAX_NAME_LENGTH + ") DEFAULT NULL");
             if (isColumnMissing(databaseName, TABLE_NAME, md, Columns.COLLECTION_TIME))
                 queryBuilderAlterTable.addColumn(Columns.COLLECTION_TIME, "varchar(21) DEFAULT NULL");
             if (isColumnMissing(databaseName, TABLE_NAME, md, Columns.ARCHER_TOWER_LEVEL))

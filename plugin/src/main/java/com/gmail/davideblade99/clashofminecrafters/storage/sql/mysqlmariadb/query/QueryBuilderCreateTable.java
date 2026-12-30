@@ -4,13 +4,13 @@
  * All Rights Reserved.
  */
 
-package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysql.query;
+package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysqlmariadb.query;
 
 import javax.annotation.Nonnull;
 import java.util.*;
 
 /**
- * MySQL CREATE TABLE query builder.
+ * MySQL and MariaDB CREATE TABLE query builder.
  *
  * Set columns within the table with {@link #withColumn(String, String)} and set the primary key with {@link
  * #primaryKey(String...)} is mandatory. If they are not set before calling {@link #toQuery()}, an {@link

@@ -1,11 +1,11 @@
-package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysql.query;
+package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysqlmariadb.query;
 
 import javax.annotation.Nonnull;
 
 /**
- * Enumerate the mathematical functions of MySQL
+ * Mathematical functions of MySQL and MariaDB
  */
-public enum MySQLFunction {
+public enum MySQLMariaDBFunction {
     RAND("RAND()"),
     ABS("ABS()"),
     CEIL("CEIL()"),
@@ -14,7 +14,7 @@ public enum MySQLFunction {
 
     private final String function;
 
-    MySQLFunction(@Nonnull final String function) {
+    MySQLMariaDBFunction(@Nonnull final String function) {
         this.function = function;
     }
 

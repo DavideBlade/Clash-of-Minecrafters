@@ -4,13 +4,13 @@
  * All Rights Reserved.
  */
 
-package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysql.query;
+package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysqlmariadb.query;
 
 import javax.annotation.Nonnull;
 
 /**
- * Builder of the WHERE clause for MySQL queries. You can concatenate multiple expressions that the WHERE clause in
- * the query will evaluate.
+ * Builder of the WHERE clause for MySQL and MariaDB queries. You can concatenate multiple expressions that the WHERE
+ * clause in the query will evaluate.
  *
  * In order to build a WHERE clause, first you must specify a column with the {@link #whereColumn(String)} method.
  * After that, you can construct its Boolean expression. After that, you can add further conditions with {@link

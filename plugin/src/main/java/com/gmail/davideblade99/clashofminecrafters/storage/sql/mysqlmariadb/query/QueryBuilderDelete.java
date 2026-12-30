@@ -4,12 +4,12 @@
  * All Rights Reserved.
  */
 
-package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysql.query;
+package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysqlmariadb.query;
 
 import javax.annotation.Nonnull;
 
 /**
- * MySQL DELETE query builder.
+ * MySQL and MariaDB DELETE query builder.
  *
  * This object can only be instantiated via {@link QueryBuilder}.
  *

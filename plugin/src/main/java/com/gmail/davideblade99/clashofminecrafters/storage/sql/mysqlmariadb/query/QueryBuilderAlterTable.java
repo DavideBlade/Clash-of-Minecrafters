@@ -4,13 +4,13 @@
  * All Rights Reserved.
  */
 
-package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysql.query;
+package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysqlmariadb.query;
 
 import javax.annotation.Nonnull;
 import java.util.*;
 
 /**
- * MySQL ALTER TABLE query builder.
+ * MySQL and MariaDB ALTER TABLE query builder.
  *
  * Change at least one column in the table with {@link #addColumn(String, String)}, {@link #dropColumn(String)} or
  * {@link #modifyColumn(String, String)} is mandatory. If they are not set before calling {@link #toQuery()}, an

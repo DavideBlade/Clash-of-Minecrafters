@@ -97,6 +97,29 @@
                 </dependency>
             </dependencies>
         </profile>
+
+        <!-- Active with -Dmysql-driver.version=<version of the MySQL driver, e.g., 26.7.0>: adds the MySQL driver, which the
+             server gives to the plugin, and enables the tests that need a database -->
+        <profile>
+            <id>database-tests</id>
+            <activation>
+                <property>
+                    <name>mysql-driver.version</name>
+                </property>
+            </activation>
+            <properties>
+                <mysql-driver.groupId>com.mysql</mysql-driver.groupId>
+                <mysql-driver.artifactId>mysql-connector-j</mysql-driver.artifactId>
+            </properties>
+            <dependencies>
+                <dependency>
+                    <groupId>${mysql-driver.groupId}</groupId>
+                    <artifactId>${mysql-driver.artifactId}</artifactId>
+                    <version>${mysql-driver.version}</version>
+                    <scope>test</scope>
+                </dependency>
+            </dependencies>
+        </profile>
     </profiles>
 
     <build>

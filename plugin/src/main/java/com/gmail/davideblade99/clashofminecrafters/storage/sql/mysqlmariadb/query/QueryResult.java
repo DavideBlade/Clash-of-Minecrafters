@@ -4,14 +4,14 @@
  * All Rights Reserved.
  */
 
-package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysql.query;
+package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysqlmariadb.query;
 
 import javax.annotation.Nonnull;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
 /**
- * A handler to manage the result of a MySQL query.
+ * A handler to manage the result of a MySQL or MariaDB query.
  *
  * The query builders in this package allow you to specify a {@link QueryResult} to get the result of a query. The
  * {@link #completed(Object)} method is invoked when the query completes successfully. The {@link

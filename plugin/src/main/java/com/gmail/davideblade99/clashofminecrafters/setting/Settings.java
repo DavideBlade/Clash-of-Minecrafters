@@ -258,6 +258,17 @@ public final class Settings extends CoMYamlConfiguration {
         }
 
 
+        // Check the storage of the players
+        final String storage = super.getString("Player storage", "YAML");
+        DatabaseType databaseType = DatabaseType.matchType(storage);
+        if (databaseType == null) {
+            databaseType = DatabaseType.YAML;
+
+            MessageUtil.sendError("The storage \"" + storage + "\" in the \"Player storage\" line (in the config.yml) does not exist.");
+            MessageUtil.sendError("\"" + databaseType + "\" will be used as replacement value.");
+        }
+
+
         // Check the number of expansions
         byte maxExpansions = super.getByte("Max expansions", (byte) -1);
         if (maxExpansions < 0 || maxExpansions > 120) {
@@ -280,7 +291,7 @@ public final class Settings extends CoMYamlConfiguration {
         this.startingElixir = startingElixir;
         this.startingGems = startingGems;
         this.maxPlayerCacheCount = maxPlayerCacheCount;
-        this.databaseType = super.getBoolean("MySQL.Enabled", false) ? DatabaseType.MYSQL : DatabaseType.YAML;
+        this.databaseType = databaseType;
 
 
         /*
@@ -381,11 +392,11 @@ public final class Settings extends CoMYamlConfiguration {
 
     @Nonnull
     public String getHost() {
-        return super.getString("MySQL.Host", "localhost");
+        return super.getString("Database.Host", "localhost");
     }
 
     public int getPort() {
-        return super.getInt("MySQL.Port", 3306);
+        return super.getInt("Database.Port", 3306);
     }
 
     /**
@@ -393,7 +404,7 @@ public final class Settings extends CoMYamlConfiguration {
      */
     @Nonnull
     public String getUsername() {
-        return super.getString("MySQL.Username", "root");
+        return super.getString("Database.Username", "root");
     }
 
     /**
@@ -401,7 +412,7 @@ public final class Settings extends CoMYamlConfiguration {
      */
     @Nonnull
     public String getPassword() {
-        return super.getString("MySQL.Password", "");
+        return super.getString("Database.Password", "");
     }
 
     /**
@@ -409,7 +420,7 @@ public final class Settings extends CoMYamlConfiguration {
      */
     @Nonnull
     public String getDatabase() {
-        return super.getString("MySQL.Database", "CoM");
+        return super.getString("Database.Database name", "CoM");
     }
 
     @Nullable

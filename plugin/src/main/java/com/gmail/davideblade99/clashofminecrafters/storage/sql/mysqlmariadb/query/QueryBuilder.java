@@ -4,13 +4,13 @@
  * All Rights Reserved.
  */
 
-package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysql.query;
+package com.gmail.davideblade99.clashofminecrafters.storage.sql.mysqlmariadb.query;
 
 import javax.annotation.Nonnull;
 
 /**
- * Builder of MySQL query. From here you can access 6 types of queries that can be executed: SELECT, INSERT,
- * DELETE, UPDATE, CREATE TABLE, ALTER TABLE
+ * Builder of MySQL and MariaDB queries. From here you can access 6 types of queries that can be executed: SELECT,
+ * INSERT, DELETE, UPDATE, CREATE TABLE, ALTER TABLE
  *
  * @author DavideBlade
  * @see QueryBuilderSelect
