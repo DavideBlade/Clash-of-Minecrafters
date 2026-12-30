@@ -68,7 +68,7 @@ final class ClanCommandTest {
     }
 
     /**
-     * Stops the mock server and the plugin
+     * Stops {@link #server} and the plugin
      *
      * @since 4.0
      */

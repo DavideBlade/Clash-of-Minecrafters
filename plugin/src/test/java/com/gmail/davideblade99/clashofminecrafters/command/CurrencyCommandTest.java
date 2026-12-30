@@ -63,7 +63,7 @@ final class CurrencyCommandTest {
     }
 
     /**
-     * Stops the server, so that the next test starts from scratch
+     * Stops {@link #server}, so that the next test starts from scratch
      *
      * @since 4.0
      */
