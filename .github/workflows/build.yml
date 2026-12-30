@@ -1,27 +1,28 @@
-# At every push to master, for every pull request and when started by hand: build, tests on MockBukkit, check
-# of the Java version of the jar, and compile against every supported Spigot API and Paper API.
+# At every push, for every pull request and when started by hand: build, tests on MockBukkit, check of the Java version of
+# the jar, and compile against every supported Spigot API and Paper API
 name: Build
 
 on:
   push:
-    branches: [master]
+    branches: ['**']
     # A change only to these files needs no build
     paths-ignore: ['**.md', 'compose.yaml']
   pull_request:
   workflow_dispatch:
 
-permissions:
-  contents: read
-
-# A new push cancels the run still going for the same branch or pull request
+# A new push stops the run still going for the same branch or pull request
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# The workflow only reads the repository: it publishes nothing
+permissions:
+  contents: read
+
 jobs:
   build:
     name: Build and tests
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Check out the code
@@ -29,27 +30,28 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Java 25 (Temurin) and the Maven cache
+      - name: Set up JDK 25
         uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: 25
           cache: maven
 
       - name: Build and run the tests
-        run: ./mvnw -B verify
+        run: ./mvnw -B -ntp verify
 
-      # Every class of the jar, the bundled libraries included, must run on the Java of the oldest supported
-      # server: Minecraft 1.18 needs Java 17
+      # Validates that the Java version the jar needs is accepted by every Minecraft version listed as supported
       - name: Check the Java version of the jar
-        run: python3 .github/scripts/check-class-version.py plugin/target/CoM.jar 17
+        run: python3 .github/scripts/check-java.py plugin/target/CoM.jar .github/supported-versions.json
 
+  # Supported Minecraft versions: the oldest one exactly, then the last release of every later major version. Kept in
+  # one file so that every job uses the same list.
   versions:
-    name: Find the Spigot and Paper API releases
-    runs-on: ubuntu-24.04
+    name: Supported versions
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      api: ${{ steps.list.outputs.api }}
+      spigot: ${{ steps.spigot.outputs.spigot }}
       paper: ${{ steps.paper.outputs.paper }}
     steps:
       - name: Check out the code
@@ -57,57 +59,69 @@ jobs:
         with:
           persist-credentials: false
 
-      # Every release of the Spigot API from the oldest supported version (plugin.api-version in pom.xml) to the latest
-      # one, read from Spigot's Maven repository: a new Minecraft release is checked as soon as Spigot publishes its API
-      - name: Read the releases from Spigot's Maven repository
-        id: list
-        run: echo "api=$(python3 .github/scripts/spigot-api-versions.py 1.18)" >> "$GITHUB_OUTPUT"
+      # Unlike Paper's, the Spigot API of a listed version has the same version number: nothing to look up
+      - name: Find the Spigot API releases
+        id: spigot
+        run: |
+          spigot=$(jq -c '.spigot | map({version: .})' .github/supported-versions.json)
+          echo "spigot=$spigot" >> "$GITHUB_OUTPUT"
 
-      # Every release of the Paper API from the oldest supported version to the latest one, read from PaperMC's Maven
-      # repository (Paper has no release for some versions, e.g. 1.21.2)
-      - name: Read the releases from PaperMC's Maven repository
+      # The Paper API release of each listed Paper version, read from PaperMC's Maven repository
+      - name: Find the Paper API releases
         id: paper
-        run: echo "paper=$(python3 .github/scripts/paper-api-versions.py 1.18)" >> "$GITHUB_OUTPUT"
+        run: |
+          paper=$(python3 .github/scripts/paper-api-versions.py .github/supported-versions.json)
+          echo "paper=$paper" >> "$GITHUB_OUTPUT"
 
-  api-versions:
-    name: Compile against Spigot API ${{ matrix.api.minecraft }}
+  # Checks that the plugin compiles against every supported Spigot version: a method missing in an old Spigot API, or
+  # removed from a new one, is a compile error here
+  spigot-api:
+    name: Spigot API ${{ matrix.spigot.version }}
     needs: versions
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       # Every version is checked even when another one fails
       fail-fast: false
+      # Maven Central refuses some downloads (429) when every job starts at once: with the other matrix, at most 10 jobs
+      # run at the same time
+      max-parallel: 5
       matrix:
-        # A method missing in an old API or removed in a new one is a compile error here
-        api: ${{ fromJSON(needs.versions.outputs.api) }}
+        spigot: ${{ fromJSON(needs.versions.outputs.spigot) }}
     steps:
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Set up Java 25 (Temurin) and the Maven cache
+      - name: Set up JDK 25
         uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: 25
           cache: maven
 
-      - name: Compile
+      # -Dspigot-api.version replaces the Spigot API version in the pom.xml, so the code can be compiled against each
+      # supported version
+      - name: Compile against this API
         env:
-          SPIGOT_API: ${{ matrix.api.artifact }}
-        run: ./mvnw -B -Dspigot-api.maven-version="$SPIGOT_API" compile
+          VERSION: ${{ matrix.spigot.version }}
+        run: ./mvnw -B -ntp -Dspigot-api.version="$VERSION" compile
 
-  paper-api-versions:
-    name: Compile against Paper API ${{ matrix.paper.minecraft }}
+  # Since the hard fork from Spigot (1.21.4) the Paper API can differ from the Spigot API in any method, so the code is
+  # also compiled against it: a Spigot method that Paper removed or changed is a compile error here
+  paper-api:
+    name: Paper API ${{ matrix.paper.version }}
     needs: versions
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       # Every version is checked even when another one fails
       fail-fast: false
+      # Maven Central refuses some downloads (429) when every job starts at once: with the other matrix, at most 10 jobs
+      # run at the same time
+      max-parallel: 5
       matrix:
-        # Paper is a fork of Spigot: since the hard fork (1.21.4) its API may drop or change Spigot methods
         paper: ${{ fromJSON(needs.versions.outputs.paper) }}
     steps:
       - name: Check out the code
@@ -115,17 +129,16 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Java 25 (Temurin) and the Maven cache
+      - name: Set up JDK 25
         uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: 25
           cache: maven
 
-      # -Dpaper-api.version activates the paper-api profile of plugin/pom.xml, which compiles against this Paper API
-      # instead of the Spigot API. Only for compilation: the tests run on MockBukkit, which needs its own Paper API
-      # version
-      - name: Compile
+      # -Dpaper-api.version specifies the Paper API version to compile against, so that each supported version can be
+      # verified
+      - name: Compile against this API
         env:
           PAPER_API: ${{ matrix.paper.artifact }}
-        run: ./mvnw -B -Dpaper-api.version="$PAPER_API" -Dmaven.test.skip=true compile
+        run: ./mvnw -B -ntp -Dpaper-api.version="$PAPER_API" compile

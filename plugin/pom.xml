@@ -68,16 +68,14 @@
                 <dependency>
                     <groupId>org.spigotmc</groupId>
                     <artifactId>spigot-api</artifactId>
-                    <version>${spigot-api.maven-version}</version>
+                    <version>${spigot-api.version}-R0.1-SNAPSHOT</version>
                     <scope>provided</scope>
                 </dependency>
             </dependencies>
         </profile>
 
-        <!-- Active with -Dpaper-api.version=<version of paper-api, e.g. 1.21.11-R0.1-SNAPSHOT>: the code compiles
-             against that version of the Paper API instead of the Spigot API, to find what Paper removed or changed.
-             It only compiles: run it with -Dmaven.test.skip=true, because the tests run on MockBukkit, which works
-             only with its own Paper API version (the test dependency above). -->
+        <!-- Active with -Dpaper-api.version=<version of paper-api, e.g., 1.21.11-R0.1-SNAPSHOT>: the code compiles
+             against that version of the Paper API instead of the Spigot API, to find what Paper removed or changed -->
         <profile>
             <id>paper-api</id>
             <activation>
@@ -85,6 +83,11 @@
                     <name>paper-api.version</name>
                 </property>
             </activation>
+            <properties>
+                <!-- This profile is used to compile, not to test (MockBukkit works only with its own Paper API version,
+                     the test dependency above), so the tests are skipped -->
+                <maven.test.skip>true</maven.test.skip>
+            </properties>
             <dependencies>
                 <dependency>
                     <groupId>io.papermc.paper</groupId>
